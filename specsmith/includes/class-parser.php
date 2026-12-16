@@ -71,7 +71,71 @@ class Specsmith_Parser {
 	}
 
 	/** Marcas conocidas (forma canónica). Se pueden sumar más desde Ajustes. */
+	/**
+	 * Marcas conocidas: coincidencia (nombre o alias) => nombre canónico.
+	 * Sale de assets/data/brands.json, más las marcas extra del ajuste.
+	 * Las más largas primero, para que "Western Digital" gane a "WD".
+	 *
+	 * @return array<string,string>
+	 */
+	public static function brand_map() {
+		static $base = null;
+		if ( null === $base ) {
+			$base = array();
+			$file = SPECSMITH_DIR . 'assets/data/brands.json';
+			$json = is_readable( $file ) ? json_decode( (string) file_get_contents( $file ), true ) : null; // phpcs:ignore WordPress.WP.AlternativeFunctions
+			if ( is_array( $json ) && ! empty( $json['brands'] ) ) {
+				foreach ( $json['brands'] as $b ) {
+					$base[ $b['name'] ] = $b['name'];
+					foreach ( (array) ( $b['aliases'] ?? array() ) as $al ) {
+						$base[ $al ] = $b['name'];
+					}
+				}
+			} else {
+				foreach ( self::legacy_brands() as $b ) {
+					$base[ $b ] = $b;
+				}
+			}
+		}
+		$map   = $base;
+		$extra = Specsmith_Engine::opt( 'marcas_extra' );
+		if ( $extra ) {
+			foreach ( preg_split( '/[,\n]+/', $extra ) as $m ) {
+				$m = trim( $m );
+				if ( '' !== $m ) {
+					$map[ $m ] = $m;
+				}
+			}
+		}
+		uksort(
+			$map,
+			function ( $x, $y ) {
+				return strlen( $y ) - strlen( $x );
+			}
+		);
+		return $map;
+	}
+
+	/** @return array<string,string> línea de producto => marca (del archivo de datos). */
+	private static function product_lines() {
+		static $lines = null;
+		if ( null === $lines ) {
+			$lines = array();
+			$file  = SPECSMITH_DIR . 'assets/data/brands.json';
+			$json  = is_readable( $file ) ? json_decode( (string) file_get_contents( $file ), true ) : null; // phpcs:ignore WordPress.WP.AlternativeFunctions
+			foreach ( (array) ( $json['lines'] ?? array() ) as $l ) {
+				$lines[ $l['match'] ] = $l['brand'];
+			}
+		}
+		return $lines;
+	}
+
+	/** @return string[] Nombres canónicos (para dar formato a los títulos). */
 	public static function brands() {
+		return array_values( array_unique( array_values( self::brand_map() ) ) );
+	}
+
+	private static function legacy_brands() {
 		$base = 'ADATA,AMD,Intel,NVIDIA,Kingston,Corsair,ASUS,MSI,Gigabyte,Logitech,Redragon,HyperX,Seagate,Western Digital,Samsung,LG,AOC,HP,Epson,Canon,Brother,Lenovo,Acer,Dell,Galax,Zotac,PNY,Crucial,Team Group,XPG,Thermaltake,Cooler Master,NZXT,EVGA,Sentey,Aerocool,TGT,Noga,Netmak,TP-Link,D-Link,Xiaomi,Genius,Trust,Havit,Glorious,Razer,SteelSeries,JBL,Sony,Philips,ViewSonic,BenQ,Gamemax,Antec,Seasonic,ASRock,Biostar,Patriot,Lexar,SanDisk,Toshiba,Hikvision,Tenda,Mercusys,Sapphire,PowerColor,XFX,Palit,Gainward,Asrock,Be Quiet,Deepcool,Cougar,Mars Gaming,Level Up,Vorago,Verbatim,Elgato,Ubiquiti,Huawei,Motorola';
 		$list = array_map( 'trim', explode( ',', $base ) );
 		$extra = Specsmith_Engine::opt( 'marcas_extra' );
@@ -103,8 +167,8 @@ class Specsmith_Parser {
 	/** Pasa un título de proveedor (MAYÚSCULAS, mezclado) a un título legible. */
 	public static function nice_title( $raw ) {
 		$brands = array();
-		foreach ( self::brands() as $b ) {
-			$brands[ strtoupper( $b ) ] = $b;
+		foreach ( self::brand_map() as $b => $canon ) {
+			$brands[ strtoupper( $b ) ] = $canon;
 		}
 		$ac = array();
 		foreach ( self::acronyms() as $k => $val ) {
@@ -222,11 +286,21 @@ class Specsmith_Parser {
 
 		// Marca.
 		$brand_pos = null;
-		foreach ( self::brands() as $b ) {
+		foreach ( self::brand_map() as $b => $canon ) {
 			if ( preg_match( '/(?<![A-Z0-9])' . preg_quote( strtoupper( $b ), '/' ) . '(?![A-Z0-9])/', $u, $m, PREG_OFFSET_CAPTURE ) ) {
-				$v['marca'] = $b;
+				$v['marca'] = $canon;
 				$brand_pos  = array( $m[0][1], strlen( $m[0][0] ) );
 				break;
+			}
+		}
+
+		// Respaldo: si el título no nombra la marca, a veces la delata la línea de producto.
+		if ( '' === $v['marca'] ) {
+			foreach ( self::product_lines() as $line => $canon ) {
+				if ( preg_match( '/(?<![A-Z0-9])' . preg_quote( strtoupper( $line ), '/' ) . '(?![A-Z0-9])/', $u ) ) {
+					$v['marca'] = $canon;
+					break;
+				}
 			}
 		}
 

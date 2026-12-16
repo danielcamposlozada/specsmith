@@ -1,0 +1,1194 @@
+{
+ "version": 1,
+ "about": "Base de marcas de Specsmith. 'brands': nombre canónico, alias y categoría habitual. 'lines': líneas de producto que delatan la marca cuando el título no la nombra (solo se usan como respaldo).",
+ "brands": [
+  {
+   "name": "ADATA",
+   "aliases": [],
+   "cat": "memoria"
+  },
+  {
+   "name": "XPG",
+   "aliases": [],
+   "cat": "memoria"
+  },
+  {
+   "name": "AMD",
+   "aliases": [],
+   "cat": "procesador"
+  },
+  {
+   "name": "Intel",
+   "aliases": [],
+   "cat": "procesador"
+  },
+  {
+   "name": "NVIDIA",
+   "aliases": [],
+   "cat": "gpu"
+  },
+  {
+   "name": "Kingston",
+   "aliases": [],
+   "cat": "memoria"
+  },
+  {
+   "name": "HyperX",
+   "aliases": [],
+   "cat": "periferico"
+  },
+  {
+   "name": "Corsair",
+   "aliases": [],
+   "cat": "componente"
+  },
+  {
+   "name": "ASUS",
+   "aliases": [
+    "ASUSTEK"
+   ],
+   "cat": "componente"
+  },
+  {
+   "name": "MSI",
+   "aliases": [],
+   "cat": "componente"
+  },
+  {
+   "name": "Gigabyte",
+   "aliases": [],
+   "cat": "componente"
+  },
+  {
+   "name": "ASRock",
+   "aliases": [],
+   "cat": "componente"
+  },
+  {
+   "name": "Biostar",
+   "aliases": [],
+   "cat": "componente"
+  },
+  {
+   "name": "EVGA",
+   "aliases": [],
+   "cat": "componente"
+  },
+  {
+   "name": "Zotac",
+   "aliases": [],
+   "cat": "gpu"
+  },
+  {
+   "name": "Galax",
+   "aliases": [],
+   "cat": "gpu"
+  },
+  {
+   "name": "Palit",
+   "aliases": [],
+   "cat": "gpu"
+  },
+  {
+   "name": "Gainward",
+   "aliases": [],
+   "cat": "gpu"
+  },
+  {
+   "name": "PNY",
+   "aliases": [],
+   "cat": "memoria"
+  },
+  {
+   "name": "Sapphire",
+   "aliases": [],
+   "cat": "gpu"
+  },
+  {
+   "name": "PowerColor",
+   "aliases": [],
+   "cat": "gpu"
+  },
+  {
+   "name": "XFX",
+   "aliases": [],
+   "cat": "gpu"
+  },
+  {
+   "name": "Colorful",
+   "aliases": [],
+   "cat": "componente"
+  },
+  {
+   "name": "Inno3D",
+   "aliases": [],
+   "cat": "gpu"
+  },
+  {
+   "name": "Manli",
+   "aliases": [],
+   "cat": "gpu"
+  },
+  {
+   "name": "Afox",
+   "aliases": [],
+   "cat": "gpu"
+  },
+  {
+   "name": "Maxsun",
+   "aliases": [],
+   "cat": "componente"
+  },
+  {
+   "name": "Crucial",
+   "aliases": [],
+   "cat": "memoria"
+  },
+  {
+   "name": "Micron",
+   "aliases": [],
+   "cat": "memoria"
+  },
+  {
+   "name": "Team Group",
+   "aliases": [
+    "TEAMGROUP"
+   ],
+   "cat": "memoria"
+  },
+  {
+   "name": "Patriot",
+   "aliases": [],
+   "cat": "memoria"
+  },
+  {
+   "name": "G.Skill",
+   "aliases": [
+    "GSKILL"
+   ],
+   "cat": "memoria"
+  },
+  {
+   "name": "Lexar",
+   "aliases": [],
+   "cat": "almacenamiento"
+  },
+  {
+   "name": "SanDisk",
+   "aliases": [],
+   "cat": "almacenamiento"
+  },
+  {
+   "name": "Samsung",
+   "aliases": [],
+   "cat": "general"
+  },
+  {
+   "name": "Western Digital",
+   "aliases": [
+    "WD"
+   ],
+   "cat": "almacenamiento"
+  },
+  {
+   "name": "Seagate",
+   "aliases": [],
+   "cat": "almacenamiento"
+  },
+  {
+   "name": "Toshiba",
+   "aliases": [],
+   "cat": "almacenamiento"
+  },
+  {
+   "name": "Netac",
+   "aliases": [],
+   "cat": "almacenamiento"
+  },
+  {
+   "name": "Biwin",
+   "aliases": [],
+   "cat": "almacenamiento"
+  },
+  {
+   "name": "Hiksemi",
+   "aliases": [],
+   "cat": "almacenamiento"
+  },
+  {
+   "name": "Kioxia",
+   "aliases": [],
+   "cat": "almacenamiento"
+  },
+  {
+   "name": "Transcend",
+   "aliases": [],
+   "cat": "almacenamiento"
+  },
+  {
+   "name": "Apacer",
+   "aliases": [],
+   "cat": "almacenamiento"
+  },
+  {
+   "name": "Verbatim",
+   "aliases": [],
+   "cat": "almacenamiento"
+  },
+  {
+   "name": "Silicon Power",
+   "aliases": [],
+   "cat": "almacenamiento"
+  },
+  {
+   "name": "Gigastone",
+   "aliases": [],
+   "cat": "almacenamiento"
+  },
+  {
+   "name": "Fanxiang",
+   "aliases": [],
+   "cat": "almacenamiento"
+  },
+  {
+   "name": "KingSpec",
+   "aliases": [],
+   "cat": "almacenamiento"
+  },
+  {
+   "name": "Asustor",
+   "aliases": [],
+   "cat": "almacenamiento"
+  },
+  {
+   "name": "Synology",
+   "aliases": [],
+   "cat": "almacenamiento"
+  },
+  {
+   "name": "QNAP",
+   "aliases": [],
+   "cat": "almacenamiento"
+  },
+  {
+   "name": "Lenovo",
+   "aliases": [],
+   "cat": "notebook"
+  },
+  {
+   "name": "HP",
+   "aliases": [],
+   "cat": "general"
+  },
+  {
+   "name": "Dell",
+   "aliases": [],
+   "cat": "notebook"
+  },
+  {
+   "name": "Acer",
+   "aliases": [],
+   "cat": "general"
+  },
+  {
+   "name": "Huawei",
+   "aliases": [],
+   "cat": "general"
+  },
+  {
+   "name": "Xiaomi",
+   "aliases": [],
+   "cat": "general"
+  },
+  {
+   "name": "Motorola",
+   "aliases": [],
+   "cat": "celular"
+  },
+  {
+   "name": "Noblex",
+   "aliases": [],
+   "cat": "general"
+  },
+  {
+   "name": "Bangho",
+   "aliases": [],
+   "cat": "notebook"
+  },
+  {
+   "name": "Exo",
+   "aliases": [],
+   "cat": "notebook"
+  },
+  {
+   "name": "Positivo",
+   "aliases": [],
+   "cat": "notebook"
+  },
+  {
+   "name": "BGH",
+   "aliases": [],
+   "cat": "general"
+  },
+  {
+   "name": "Philco",
+   "aliases": [],
+   "cat": "general"
+  },
+  {
+   "name": "Cooler Master",
+   "aliases": [],
+   "cat": "refrigeracion"
+  },
+  {
+   "name": "Thermaltake",
+   "aliases": [],
+   "cat": "refrigeracion"
+  },
+  {
+   "name": "NZXT",
+   "aliases": [],
+   "cat": "gabinete"
+  },
+  {
+   "name": "DeepCool",
+   "aliases": [],
+   "cat": "refrigeracion"
+  },
+  {
+   "name": "Be Quiet",
+   "aliases": [
+    "BE QUIET!"
+   ],
+   "cat": "refrigeracion"
+  },
+  {
+   "name": "Noctua",
+   "aliases": [],
+   "cat": "refrigeracion"
+  },
+  {
+   "name": "Arctic",
+   "aliases": [],
+   "cat": "refrigeracion"
+  },
+  {
+   "name": "Antec",
+   "aliases": [],
+   "cat": "fuente"
+  },
+  {
+   "name": "Seasonic",
+   "aliases": [],
+   "cat": "fuente"
+  },
+  {
+   "name": "Aerocool",
+   "aliases": [],
+   "cat": "gabinete"
+  },
+  {
+   "name": "Raidmax",
+   "aliases": [],
+   "cat": "gabinete"
+  },
+  {
+   "name": "Gamemax",
+   "aliases": [],
+   "cat": "gabinete"
+  },
+  {
+   "name": "Sentey",
+   "aliases": [],
+   "cat": "gabinete"
+  },
+  {
+   "name": "Sharkoon",
+   "aliases": [],
+   "cat": "gabinete"
+  },
+  {
+   "name": "Fractal Design",
+   "aliases": [],
+   "cat": "gabinete"
+  },
+  {
+   "name": "Lian Li",
+   "aliases": [],
+   "cat": "gabinete"
+  },
+  {
+   "name": "Phanteks",
+   "aliases": [],
+   "cat": "gabinete"
+  },
+  {
+   "name": "Cougar",
+   "aliases": [],
+   "cat": "gabinete"
+  },
+  {
+   "name": "Mars Gaming",
+   "aliases": [],
+   "cat": "periferico"
+  },
+  {
+   "name": "Xigmatek",
+   "aliases": [],
+   "cat": "gabinete"
+  },
+  {
+   "name": "Montech",
+   "aliases": [],
+   "cat": "gabinete"
+  },
+  {
+   "name": "Zalman",
+   "aliases": [],
+   "cat": "gabinete"
+  },
+  {
+   "name": "ID-Cooling",
+   "aliases": [],
+   "cat": "refrigeracion"
+  },
+  {
+   "name": "Evotec",
+   "aliases": [],
+   "cat": "gabinete"
+  },
+  {
+   "name": "Logitech",
+   "aliases": [],
+   "cat": "periferico"
+  },
+  {
+   "name": "Razer",
+   "aliases": [],
+   "cat": "periferico"
+  },
+  {
+   "name": "SteelSeries",
+   "aliases": [],
+   "cat": "periferico"
+  },
+  {
+   "name": "Redragon",
+   "aliases": [],
+   "cat": "periferico"
+  },
+  {
+   "name": "Genius",
+   "aliases": [],
+   "cat": "periferico"
+  },
+  {
+   "name": "Trust",
+   "aliases": [],
+   "cat": "periferico"
+  },
+  {
+   "name": "Havit",
+   "aliases": [],
+   "cat": "periferico"
+  },
+  {
+   "name": "Glorious",
+   "aliases": [],
+   "cat": "periferico"
+  },
+  {
+   "name": "Ducky",
+   "aliases": [],
+   "cat": "periferico"
+  },
+  {
+   "name": "Keychron",
+   "aliases": [],
+   "cat": "periferico"
+  },
+  {
+   "name": "Akko",
+   "aliases": [],
+   "cat": "periferico"
+  },
+  {
+   "name": "Royal Kludge",
+   "aliases": [],
+   "cat": "periferico"
+  },
+  {
+   "name": "Zowie",
+   "aliases": [],
+   "cat": "periferico"
+  },
+  {
+   "name": "BenQ",
+   "aliases": [],
+   "cat": "monitor"
+  },
+  {
+   "name": "Fantech",
+   "aliases": [],
+   "cat": "periferico"
+  },
+  {
+   "name": "Elgato",
+   "aliases": [],
+   "cat": "streaming"
+  },
+  {
+   "name": "Rapoo",
+   "aliases": [],
+   "cat": "periferico"
+  },
+  {
+   "name": "A4Tech",
+   "aliases": [
+    "A4 TECH"
+   ],
+   "cat": "periferico"
+  },
+  {
+   "name": "Microsoft",
+   "aliases": [],
+   "cat": "periferico"
+  },
+  {
+   "name": "Targus",
+   "aliases": [],
+   "cat": "accesorio"
+  },
+  {
+   "name": "Kelyx",
+   "aliases": [],
+   "cat": "periferico"
+  },
+  {
+   "name": "Aureox",
+   "aliases": [],
+   "cat": "periferico"
+  },
+  {
+   "name": "Raptor",
+   "aliases": [],
+   "cat": "periferico"
+  },
+  {
+   "name": "Teros",
+   "aliases": [],
+   "cat": "periferico"
+  },
+  {
+   "name": "Klip Xtreme",
+   "aliases": [
+    "KLIP"
+   ],
+   "cat": "periferico"
+  },
+  {
+   "name": "Xtech",
+   "aliases": [],
+   "cat": "periferico"
+  },
+  {
+   "name": "Noga",
+   "aliases": [],
+   "cat": "periferico"
+  },
+  {
+   "name": "Netmak",
+   "aliases": [],
+   "cat": "redes"
+  },
+  {
+   "name": "TGT",
+   "aliases": [],
+   "cat": "periferico"
+  },
+  {
+   "name": "Level Up",
+   "aliases": [],
+   "cat": "periferico"
+  },
+  {
+   "name": "Vorago",
+   "aliases": [],
+   "cat": "periferico"
+  },
+  {
+   "name": "Nisuta",
+   "aliases": [],
+   "cat": "redes"
+  },
+  {
+   "name": "Hama",
+   "aliases": [],
+   "cat": "accesorio"
+  },
+  {
+   "name": "Philips",
+   "aliases": [],
+   "cat": "general"
+  },
+  {
+   "name": "Edifier",
+   "aliases": [],
+   "cat": "audio"
+  },
+  {
+   "name": "JBL",
+   "aliases": [],
+   "cat": "audio"
+  },
+  {
+   "name": "Harman Kardon",
+   "aliases": [
+    "HARMAN CARDON"
+   ],
+   "cat": "audio"
+  },
+  {
+   "name": "Sony",
+   "aliases": [],
+   "cat": "general"
+  },
+  {
+   "name": "Bose",
+   "aliases": [],
+   "cat": "audio"
+  },
+  {
+   "name": "Sennheiser",
+   "aliases": [],
+   "cat": "audio"
+  },
+  {
+   "name": "Audio-Technica",
+   "aliases": [],
+   "cat": "audio"
+  },
+  {
+   "name": "Plantronics",
+   "aliases": [],
+   "cat": "audio"
+  },
+  {
+   "name": "Jabra",
+   "aliases": [],
+   "cat": "audio"
+  },
+  {
+   "name": "Anker",
+   "aliases": [],
+   "cat": "accesorio"
+  },
+  {
+   "name": "Baseus",
+   "aliases": [],
+   "cat": "accesorio"
+  },
+  {
+   "name": "Ugreen",
+   "aliases": [],
+   "cat": "accesorio"
+  },
+  {
+   "name": "Belkin",
+   "aliases": [],
+   "cat": "accesorio"
+  },
+  {
+   "name": "Fenda",
+   "aliases": [],
+   "cat": "audio"
+  },
+  {
+   "name": "Genesis",
+   "aliases": [],
+   "cat": "periferico"
+  },
+  {
+   "name": "Thunderx3",
+   "aliases": [],
+   "cat": "silla"
+  },
+  {
+   "name": "Secretlab",
+   "aliases": [],
+   "cat": "silla"
+  },
+  {
+   "name": "LG",
+   "aliases": [],
+   "cat": "monitor"
+  },
+  {
+   "name": "AOC",
+   "aliases": [],
+   "cat": "monitor"
+  },
+  {
+   "name": "ViewSonic",
+   "aliases": [],
+   "cat": "monitor"
+  },
+  {
+   "name": "Hisense",
+   "aliases": [],
+   "cat": "tv"
+  },
+  {
+   "name": "TCL",
+   "aliases": [],
+   "cat": "tv"
+  },
+  {
+   "name": "RCA",
+   "aliases": [],
+   "cat": "tv"
+  },
+  {
+   "name": "Epson",
+   "aliases": [],
+   "cat": "impresora"
+  },
+  {
+   "name": "Canon",
+   "aliases": [],
+   "cat": "impresora"
+  },
+  {
+   "name": "Brother",
+   "aliases": [],
+   "cat": "impresora"
+  },
+  {
+   "name": "Pantum",
+   "aliases": [],
+   "cat": "impresora"
+  },
+  {
+   "name": "Lexmark",
+   "aliases": [],
+   "cat": "impresora"
+  },
+  {
+   "name": "Ricoh",
+   "aliases": [],
+   "cat": "impresora"
+  },
+  {
+   "name": "Xerox",
+   "aliases": [],
+   "cat": "impresora"
+  },
+  {
+   "name": "Kyocera",
+   "aliases": [],
+   "cat": "impresora"
+  },
+  {
+   "name": "Zebra",
+   "aliases": [],
+   "cat": "impresora"
+  },
+  {
+   "name": "TP-Link",
+   "aliases": [],
+   "cat": "redes"
+  },
+  {
+   "name": "D-Link",
+   "aliases": [],
+   "cat": "redes"
+  },
+  {
+   "name": "Tenda",
+   "aliases": [],
+   "cat": "redes"
+  },
+  {
+   "name": "Mercusys",
+   "aliases": [],
+   "cat": "redes"
+  },
+  {
+   "name": "Ubiquiti",
+   "aliases": [],
+   "cat": "redes"
+  },
+  {
+   "name": "Cudy",
+   "aliases": [],
+   "cat": "redes"
+  },
+  {
+   "name": "Netgear",
+   "aliases": [],
+   "cat": "redes"
+  },
+  {
+   "name": "Linksys",
+   "aliases": [],
+   "cat": "redes"
+  },
+  {
+   "name": "MikroTik",
+   "aliases": [],
+   "cat": "redes"
+  },
+  {
+   "name": "Zyxel",
+   "aliases": [],
+   "cat": "redes"
+  },
+  {
+   "name": "Nexxt",
+   "aliases": [],
+   "cat": "redes"
+  },
+  {
+   "name": "Cisco",
+   "aliases": [],
+   "cat": "redes"
+  },
+  {
+   "name": "Totolink",
+   "aliases": [],
+   "cat": "redes"
+  },
+  {
+   "name": "Ruijie",
+   "aliases": [],
+   "cat": "redes"
+  },
+  {
+   "name": "Grandstream",
+   "aliases": [],
+   "cat": "redes"
+  },
+  {
+   "name": "Hikvision",
+   "aliases": [],
+   "cat": "seguridad"
+  },
+  {
+   "name": "Dahua",
+   "aliases": [],
+   "cat": "seguridad"
+  },
+  {
+   "name": "EZVIZ",
+   "aliases": [],
+   "cat": "seguridad"
+  },
+  {
+   "name": "Imou",
+   "aliases": [],
+   "cat": "seguridad"
+  },
+  {
+   "name": "APC",
+   "aliases": [],
+   "cat": "ups"
+  },
+  {
+   "name": "Forza",
+   "aliases": [],
+   "cat": "ups"
+  },
+  {
+   "name": "CDP",
+   "aliases": [],
+   "cat": "ups"
+  },
+  {
+   "name": "Tripp Lite",
+   "aliases": [],
+   "cat": "ups"
+  },
+  {
+   "name": "Eaton",
+   "aliases": [],
+   "cat": "ups"
+  },
+  {
+   "name": "SolarMax",
+   "aliases": [],
+   "cat": "ups"
+  },
+  {
+   "name": "Advance",
+   "aliases": [],
+   "cat": "general"
+  },
+  {
+   "name": "Argom",
+   "aliases": [
+    "Argomtech"
+   ],
+   "cat": "accesorio"
+  },
+  {
+   "name": "Macrovip",
+   "aliases": [],
+   "cat": "accesorio"
+  },
+  {
+   "name": "Gadnic",
+   "aliases": [],
+   "cat": "accesorio"
+  },
+  {
+   "name": "Nexxt Solutions",
+   "aliases": [],
+   "cat": "redes"
+  },
+  {
+   "name": "GXTrust",
+   "aliases": [
+    "GX TRUST"
+   ],
+   "cat": "periferico"
+  },
+  {
+   "name": "Oreton",
+   "aliases": [],
+   "cat": "almacenamiento"
+  },
+  {
+   "name": "Cromax",
+   "aliases": [],
+   "cat": "gabinete"
+  },
+  {
+   "name": "Unixon",
+   "aliases": [],
+   "cat": "audio"
+  },
+  {
+   "name": "Aorus",
+   "aliases": [],
+   "cat": "componente"
+  }
+ ],
+ "lines": [
+  {
+   "match": "Ryzen",
+   "brand": "AMD"
+  },
+  {
+   "match": "Threadripper",
+   "brand": "AMD"
+  },
+  {
+   "match": "EPYC",
+   "brand": "AMD"
+  },
+  {
+   "match": "Core Ultra",
+   "brand": "Intel"
+  },
+  {
+   "match": "Core i3",
+   "brand": "Intel"
+  },
+  {
+   "match": "Core i5",
+   "brand": "Intel"
+  },
+  {
+   "match": "Core i7",
+   "brand": "Intel"
+  },
+  {
+   "match": "Core i9",
+   "brand": "Intel"
+  },
+  {
+   "match": "Celeron",
+   "brand": "Intel"
+  },
+  {
+   "match": "Pentium",
+   "brand": "Intel"
+  },
+  {
+   "match": "Xeon",
+   "brand": "Intel"
+  },
+  {
+   "match": "Fury",
+   "brand": "Kingston"
+  },
+  {
+   "match": "Vengeance",
+   "brand": "Corsair"
+  },
+  {
+   "match": "Dominator",
+   "brand": "Corsair"
+  },
+  {
+   "match": "Lancer",
+   "brand": "ADATA"
+  },
+  {
+   "match": "MasterLiquid",
+   "brand": "Cooler Master"
+  },
+  {
+   "match": "MasterBox",
+   "brand": "Cooler Master"
+  },
+  {
+   "match": "MasterCase",
+   "brand": "Cooler Master"
+  },
+  {
+   "match": "Lightsync",
+   "brand": "Logitech"
+  },
+  {
+   "match": "Tapo",
+   "brand": "TP-Link"
+  },
+  {
+   "match": "Archer",
+   "brand": "TP-Link"
+  },
+  {
+   "match": "Aorus",
+   "brand": "Gigabyte"
+  },
+  {
+   "match": "ROG",
+   "brand": "ASUS"
+  },
+  {
+   "match": "TUF",
+   "brand": "ASUS"
+  },
+  {
+   "match": "Strix",
+   "brand": "ASUS"
+  },
+  {
+   "match": "Katana",
+   "brand": "MSI"
+  },
+  {
+   "match": "IdeaPad",
+   "brand": "Lenovo"
+  },
+  {
+   "match": "ThinkPad",
+   "brand": "Lenovo"
+  },
+  {
+   "match": "Legion",
+   "brand": "Lenovo"
+  },
+  {
+   "match": "LaserJet",
+   "brand": "HP"
+  },
+  {
+   "match": "DeskJet",
+   "brand": "HP"
+  },
+  {
+   "match": "OfficeJet",
+   "brand": "HP"
+  },
+  {
+   "match": "Victus",
+   "brand": "HP"
+  },
+  {
+   "match": "Omen",
+   "brand": "HP"
+  },
+  {
+   "match": "EcoTank",
+   "brand": "Epson"
+  },
+  {
+   "match": "Pixma",
+   "brand": "Canon"
+  },
+  {
+   "match": "Inspiron",
+   "brand": "Dell"
+  },
+  {
+   "match": "Vostro",
+   "brand": "Dell"
+  },
+  {
+   "match": "Latitude",
+   "brand": "Dell"
+  },
+  {
+   "match": "Nitro",
+   "brand": "Acer"
+  },
+  {
+   "match": "Predator",
+   "brand": "Acer"
+  },
+  {
+   "match": "Aspire",
+   "brand": "Acer"
+  },
+  {
+   "match": "Odyssey",
+   "brand": "Samsung"
+  },
+  {
+   "match": "UltraGear",
+   "brand": "LG"
+  },
+  {
+   "match": "SkyHawk",
+   "brand": "Seagate"
+  },
+  {
+   "match": "IronWolf",
+   "brand": "Seagate"
+  },
+  {
+   "match": "Barracuda",
+   "brand": "Seagate"
+  },
+  {
+   "match": "NV3",
+   "brand": "Kingston"
+  },
+  {
+   "match": "NV2",
+   "brand": "Kingston"
+  },
+  {
+   "match": "DC600M",
+   "brand": "Kingston"
+  },
+  {
+   "match": "Microduo",
+   "brand": "Kingston"
+  },
+  {
+   "match": "A400",
+   "brand": "Kingston"
+  },
+  {
+   "match": "SA100",
+   "brand": "Kingston"
+  },
+  {
+   "match": "Caviar",
+   "brand": "Western Digital"
+  }
+ ]
+}

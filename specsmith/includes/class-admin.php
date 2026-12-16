@@ -85,8 +85,15 @@ class Specsmith_Admin {
 		return '<span class="ssm-b ' . esc_attr( Specsmith_Scorer::band( $n ) ) . '">' . (int) $n . '</span>';
 	}
 
+	/** Medidor 0-10: número, barra y estado en texto (no depende solo del color). */
+	private static function meter( $label, $n ) {
+		$band = Specsmith_Scorer::band( $n );
+		$txt  = array( 'ok' => 'bien', 'mid' => 'mejorable', 'low' => 'falta' );
+		return '<span class="ssm-m ' . esc_attr( $band ) . '" title="' . esc_attr( $label . ' ' . (int) $n . '/10: ' . $txt[ $band ] ) . '"><span class="ssm-m-l">' . esc_html( $label ) . '</span><span class="ssm-m-n">' . (int) $n . '</span><span class="ssm-m-bar" aria-hidden="true"><i style="width:' . ( (int) $n * 10 ) . '%"></i></span></span>';
+	}
+
 	private static function badges( $s ) {
-		return 'SEO ' . self::badge( $s['seo'] ) . ' GEO ' . self::badge( $s['geo'] ) . ' AEO ' . self::badge( $s['aeo'] );
+		return '<span class="ssm-ms">' . self::meter( 'SEO', $s['seo'] ) . self::meter( 'GEO', $s['geo'] ) . self::meter( 'AEO', $s['aeo'] ) . '</span>';
 	}
 
 	/* ---------- lista de productos ---------- */
@@ -215,7 +222,7 @@ class Specsmith_Admin {
 	/* ---------- ficha dentro del producto ---------- */
 
 	public static function metabox() {
-		add_meta_box( 'specsmith_box', 'Specsmith (SEO · GEO · AEO)', array( __CLASS__, 'metabox_html' ), 'product', 'side', 'default' );
+		add_meta_box( 'specsmith_box', 'Specsmith', array( __CLASS__, 'metabox_html' ), 'product', 'side', 'default' );
 	}
 
 	public static function metabox_html( $post ) {
@@ -227,15 +234,36 @@ class Specsmith_Admin {
 		$link = function ( $mode ) use ( $post ) {
 			return wp_nonce_url( admin_url( 'admin-post.php?action=specsmith_one&id=' . $post->ID . '&mode=' . $mode ), 'specsmith_one_' . $post->ID );
 		};
-		echo '<p>' . wp_kses_post( self::badges( $s ) ) . '</p><ul class="ssm-checks">';
+		$bad = array();
+		$ok  = array();
 		foreach ( $s['checks'] as $c ) {
-			echo '<li class="' . ( $c['ok'] ? 'y' : 'n' ) . '">' . esc_html( $c['label'] ) . '</li>';
+			if ( $c['ok'] ) {
+				$ok[] = $c;
+			} else {
+				$bad[] = $c;
+			}
 		}
-		echo '</ul><p><a class="button button-primary" href="' . esc_url( $link( 'fill' ) ) . '">Generar (solo lo vacío)</a></p>';
-		echo '<p><a class="button" href="' . esc_url( $link( 'over' ) ) . '" onclick="return confirm(\'Esto reemplaza la descripción, el resumen y el SEO actuales. Podés deshacerlo después. ¿Seguimos?\')">Regenerar (reemplaza)</a></p>';
+		echo '<div class="ssm-box">' . wp_kses_post( self::badges( $s ) );
+		if ( $bad ) {
+			echo '<p class="ssm-box-h">Por mejorar <b>' . count( $bad ) . '</b></p><ul class="ssm-checks ssm-todo">';
+			foreach ( $bad as $c ) {
+				echo '<li class="n"><span>' . esc_html( $c['label'] ) . '</span><em>' . esc_html( $c['tip'] ) . '</em></li>';
+			}
+			echo '</ul>';
+		} else {
+			echo '<p class="ssm-box-h ssm-all">Todo en orden <b>✔</b></p>';
+		}
+		echo '<details class="ssm-done"><summary>Cumplido <b>' . count( $ok ) . '</b></summary><ul class="ssm-checks">';
+		foreach ( $ok as $c ) {
+			echo '<li class="y">' . esc_html( $c['label'] ) . '</li>';
+		}
+		echo '</ul></details>';
+		echo '<div class="ssm-actions"><a class="button button-primary" href="' . esc_url( $link( 'fill' ) ) . '">Generar (solo lo vacío)</a>';
+		echo '<a class="button" href="' . esc_url( $link( 'over' ) ) . '" onclick="return confirm(\'Esto reemplaza la descripción, el resumen y el SEO actuales. Podés deshacerlo después. ¿Seguimos?\')">Regenerar (reemplaza)</a></div>';
 		if ( get_post_meta( $post->ID, Specsmith_Apply::BACKUP, true ) ) {
 			echo '<p><a class="button-link-delete" href="' . esc_url( $link( 'undo' ) ) . '">Deshacer la ficha (vuelve al estado original)</a></p>';
 		}
+		echo '</div>';
 		echo '<p class="description">Si guardás cambios a mano después de generar, volvé a revisar el puntaje.</p>';
 		echo '<p class="ssm-box-foot">Specsmith por <a href="' . esc_url( self::link( 'https://noamdan.com/specsmith', 'metabox' ) ) . '" target="_blank" rel="noopener">Noamdan</a> · <a href="' . esc_url( self::url( array( 'tab' => 'acerca' ) ) ) . '">Acerca de</a></p>';
 	}
@@ -282,7 +310,9 @@ class Specsmith_Admin {
 		$total  = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type='product' AND post_status IN ('publish','draft','private')" );
 		$vacios = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type='product' AND post_status IN ('publish','draft','private') AND TRIM(post_content)=''" );
 		$hechos = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key='_specsmith_fecha'" );
-		echo '<div class="ssm-grid" style="margin-top:14px"><div class="ssm-stat"><b>' . (int) $total . '</b>productos</div><div class="ssm-stat"><b>' . (int) $vacios . '</b>sin descripción</div><div class="ssm-stat"><b>' . (int) $hechos . '</b>con ficha generada</div></div>';
+		$cob    = $total > 0 ? (int) round( ( $total - $vacios ) * 100 / $total ) : 0;
+		echo '<div class="ssm-grid ssm-stats"><div class="ssm-stat"><b>' . (int) $total . '</b>productos</div><div class="ssm-stat"><b>' . (int) $vacios . '</b>sin descripción</div><div class="ssm-stat"><b>' . (int) $hechos . '</b>con ficha generada</div>';
+		echo '<div class="ssm-stat ssm-cob"><b>' . (int) $cob . '%</b>con descripción<span class="ssm-m-bar" aria-hidden="true"><i style="width:' . (int) $cob . '%"></i></span></div></div>';
 
 		$filter = function ( $where ) use ( $wpdb ) {
 			return $where . " AND TRIM({$wpdb->posts}.post_content) = ''";
@@ -304,13 +334,15 @@ class Specsmith_Admin {
 			remove_filter( 'posts_where', $filter );
 		}
 
-		echo '<div class="ssm-card"><p>Ver: <a href="' . esc_url( self::url( array( 'f' => 'vacios' ) ) ) . '"><strong>' . ( 'vacios' === $filtro ? 'Sin descripción' : 'Sin descripción' ) . '</strong></a> · <a href="' . esc_url( self::url( array( 'f' => 'todos' ) ) ) . '">Todos</a></p>';
+		echo '<div class="ssm-card ssm-list"><div class="ssm-seg" role="group" aria-label="Filtrar productos">';
+		echo '<a href="' . esc_url( self::url( array( 'f' => 'vacios' ) ) ) . '"' . ( 'vacios' === $filtro ? ' class="on" aria-current="true"' : '' ) . '>Sin descripción <b>' . (int) $vacios . '</b></a>';
+		echo '<a href="' . esc_url( self::url( array( 'f' => 'todos' ) ) ) . '"' . ( 'todos' === $filtro ? ' class="on" aria-current="true"' : '' ) . '>Todos <b>' . (int) $total . '</b></a></div>';
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		wp_nonce_field( 'specsmith_bulk' );
 		echo '<input type="hidden" name="action" value="specsmith_bulk">';
-		echo '<table class="widefat striped"><thead><tr><td class="check-column"><input type="checkbox" onclick="document.querySelectorAll(\'.ssm-ck\').forEach(c=>c.checked=this.checked)"></td><th>Producto</th><th>Tipo detectado</th><th>Puntaje</th></tr></thead><tbody>';
+		echo '<div class="ssm-tw"><table class="ssm-t"><thead><tr><th class="c"><input type="checkbox" aria-label="Seleccionar todos" onclick="document.querySelectorAll(\'.ssm-ck\').forEach(c=>c.checked=this.checked)"></th><th class="im"><span class="screen-reader-text">Imagen</span></th><th>Producto</th><th>Tipo detectado</th><th class="sc">SEO</th><th class="sc">GEO</th><th class="sc">AEO</th></tr></thead><tbody>';
 		if ( ! $q->have_posts() ) {
-			echo '<tr><td></td><td colspan="3">No hay productos en esta vista.</td></tr>';
+			echo '<tr><td colspan="7" class="ssm-empty"><b>No hay productos en esta vista.</b><br>Cuando cargues productos sin descripción, aparecen acá para generarles la ficha.</td></tr>';
 		}
 		while ( $q->have_posts() ) {
 			$q->the_post();
@@ -320,15 +352,20 @@ class Specsmith_Admin {
 			}
 			$parsed = Specsmith_Parser::parse( $p->get_name() );
 			$tipo   = Specsmith_Parser::TIPOS[ $parsed['tipo'] ][0];
-			echo '<tr><th class="check-column"><input class="ssm-ck" type="checkbox" name="ids[]" value="' . (int) get_the_ID() . '"></th><td><a href="' . esc_url( get_edit_post_link( get_the_ID() ) ) . '">' . esc_html( $p->get_name() ) . '</a></td><td>' . esc_html( $tipo ) . '</td><td>' . wp_kses_post( self::badges( Specsmith_Scorer::score( $p ) ) ) . '</td></tr>';
+			$s      = Specsmith_Scorer::score( $p );
+			$img    = $p->get_image_id() ? wp_get_attachment_image( $p->get_image_id(), array( 44, 44 ), false, array( 'alt' => '', 'class' => 'ssm-th' ) ) : '<span class="ssm-th ssm-noimg" aria-hidden="true"></span>';
+			echo '<tr><td class="c"><input class="ssm-ck" type="checkbox" name="ids[]" value="' . (int) get_the_ID() . '" aria-label="Seleccionar ' . esc_attr( $p->get_name() ) . '"></td><td class="im">' . wp_kses_post( $img ) . '</td>';
+			echo '<td><a class="ssm-pn" href="' . esc_url( get_edit_post_link( get_the_ID() ) ) . '">' . esc_html( $p->get_name() ) . '</a>' . ( $p->get_sku() ? '<span class="ssm-sku">' . esc_html( $p->get_sku() ) . '</span>' : '' ) . '</td>';
+			echo '<td><span class="ssm-pill">' . esc_html( $tipo ) . '</span></td>';
+			echo '<td class="sc">' . wp_kses_post( self::meter( 'SEO', $s['seo'] ) ) . '</td><td class="sc">' . wp_kses_post( self::meter( 'GEO', $s['geo'] ) ) . '</td><td class="sc">' . wp_kses_post( self::meter( 'AEO', $s['aeo'] ) ) . '</td></tr>';
 		}
 		wp_reset_postdata();
-		echo '</tbody></table>';
-		echo '<p><label><input type="radio" name="mode" value="fill" checked> Solo completar lo vacío</label> &nbsp; <label><input type="radio" name="mode" value="over"> Reemplazar descripción, resumen y SEO</label></p>';
-		echo '<p><button class="button button-primary">Generar ficha a los seleccionados</button> <span class="description">Los atributos que ya existen nunca se tocan. Cada producto se puede deshacer desde su edición.</span></p></form>';
+		echo '</tbody></table></div>';
+		echo '<div class="ssm-bar"><div class="ssm-seg ssm-mode" role="radiogroup" aria-label="Modo"><label><input type="radio" name="mode" value="fill" checked><span>Solo completar lo vacío</span></label><label><input type="radio" name="mode" value="over"><span>Reemplazar descripción, resumen y SEO</span></label></div>';
+		echo '<button class="button button-primary ssm-go">Generar ficha a los seleccionados</button><span class="description">Los atributos que ya existen nunca se tocan. Cada producto se puede deshacer desde su edición.</span></div></form>';
 		$pages = (int) $q->max_num_pages;
 		if ( $pages > 1 ) {
-			echo '<p>' . wp_kses_post(
+			echo '<p class="ssm-pg">' . wp_kses_post(
 				paginate_links(
 					array(
 						'base'    => add_query_arg( 'paged', '%#%', self::url( array( 'f' => $filtro ) ) ),

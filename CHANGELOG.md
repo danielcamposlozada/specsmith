@@ -2,6 +2,17 @@
 
 All notable changes to Specsmith. Format based on [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer](https://semver.org/).
 
+## [1.3.0] - 2026-12-16
+
+### Added
+- Bundled brand database (`assets/data/brands.json`): 190 brands with aliases (for example WD → Western Digital) and 54 product lines that reveal the brand when the title omits it (MasterLiquid → Cooler Master, SkyHawk → Seagate). Built from real hardware, peripheral, printer, networking and CCTV catalogs. On 2,614 real product titles it detects a brand in 94.9% of them. Assembled PCs are skipped on purpose.
+- Products list shows a thumbnail, SKU, detected type and separate SEO / GEO / AEO meters, with a coverage stat and a filter with counts.
+
+### Changed
+- Product box redesigned: three meters with number and bar, a "To improve" list with a tip for each check, a collapsed "Done" list and stacked action buttons.
+- Admin styles use an 8 px spacing base, visible keyboard focus and a sticky bulk-action bar.
+- Extra brands from Settings and site presets still work and are added on top of the database.
+
 ## [1.2.0] - 2026-12-16
 
 ### Added

@@ -73,3 +73,70 @@
 /* Caja dentro de la edición del producto */
 .ssm-box-foot{margin:12px 0 0;padding-top:8px;border-top:1px solid rgba(0,0,0,.16);font-size:11px;color:#646970}
 .ssm-box-foot a{color:inherit}
+
+/* ===== v1.3 · base de 8 px, medidores, lista con imagen, caja del producto ===== */
+.ssm-wrap{--s1:4px;--s2:8px;--s3:16px;--s4:24px;--s5:32px;--track:#cfcfc9}
+.ssm-wrap .screen-reader-text{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* Medidor 0-10: número + barra + etiqueta (el estado no depende solo del color) */
+.ssm-ms{display:flex;gap:8px;flex-wrap:wrap}
+.ssm-m{display:inline-grid;grid-template-columns:auto 1fr;grid-template-areas:"l n" "b b";column-gap:8px;row-gap:4px;min-width:64px;font-variant-numeric:tabular-nums}
+.ssm-m-l{grid-area:l;font:500 11px/1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.04em;color:#3f3f3a}
+.ssm-m-n{grid-area:n;justify-self:end;font:700 15px/1 "Heebo",system-ui,sans-serif;color:#000}
+.ssm-m-bar{grid-area:b;display:block;height:6px;background:#cfcfc9;overflow:hidden}
+.ssm-m-bar i{display:block;height:100%;background:#0b6b2e}
+.ssm-m.mid .ssm-m-bar i{background:#7a4d00}.ssm-m.low .ssm-m-bar i{background:#b3261e}
+.ssm-m.ok .ssm-m-n{color:#0b6b2e}.ssm-m.mid .ssm-m-n{color:#7a4d00}.ssm-m.low .ssm-m-n{color:#b3261e}
+.ssm-stat .ssm-m-bar{margin-top:12px}.ssm-stat .ssm-m-bar i{background:var(--cobalt,#1f3fe0)}
+@media (prefers-reduced-motion:no-preference){.ssm-m-bar i{transition:width .3s ease-out}}
+
+/* Panel */
+.ssm-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s3)}
+@media (max-width:900px){.ssm-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ssm-stat{padding:var(--s3) var(--s3) var(--s3)}
+.ssm-list{padding:var(--s3) var(--s4) var(--s4)}
+.ssm-seg{display:inline-flex;border:2px solid #000;background:transparent;margin:0 0 var(--s3)}
+.ssm-seg a,.ssm-seg label{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;min-height:40px;font:600 13px/1 "Heebo",sans-serif;color:#000;text-decoration:none;cursor:pointer;margin:0}
+.ssm-seg a+a,.ssm-seg label+label{border-left:2px solid #000}
+.ssm-seg a b{font:500 12px "IBM Plex Mono",monospace;background:#000;color:#ecece8;padding:2px 6px}
+.ssm-seg a.on,.ssm-seg label:has(input:checked){background:#000;color:#ecece8}
+.ssm-seg a.on b{background:#1f3fe0;color:#fff}
+.ssm-seg a:hover:not(.on),.ssm-seg label:hover{background:rgba(0,0,0,.08)}
+.ssm-seg a:focus-visible,.ssm-seg label:has(input:focus-visible){outline:3px solid #1f3fe0;outline-offset:2px}
+.ssm-mode input{position:absolute;opacity:0;pointer-events:none}
+.ssm-tw{overflow-x:auto;border-top:3px solid #000;background:#fff}
+.ssm-t{width:100%;border-collapse:collapse;font-size:14px}
+.ssm-t th{padding:12px 12px;text-align:left;font:700 12px/1 "Heebo",sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#3f3f3a;background:#f6f6f3;border-bottom:1px solid rgba(0,0,0,.16)}
+.ssm-t td{padding:12px;border-bottom:1px solid rgba(0,0,0,.1);vertical-align:middle}
+.ssm-t tbody tr:hover{background:#f3f5ff}
+.ssm-t .c{width:40px;padding-right:0}.ssm-t .im{width:60px;padding-right:0}.ssm-t .sc{width:92px}
+.ssm-th{display:block;width:44px;height:44px;object-fit:cover;background:#ecece8;border:1px solid rgba(0,0,0,.16)}
+.ssm-noimg{background:repeating-linear-gradient(45deg,#ecece8 0 6px,#e2e2dd 6px 12px)}
+.ssm-pn{display:block;font-weight:600;color:#000;text-decoration:none;line-height:1.35}
+.ssm-pn:hover{color:#1f3fe0;text-decoration:underline}
+.ssm-sku{display:block;margin-top:2px;font:500 11px "IBM Plex Mono",monospace;color:#3f3f3a}
+.ssm-pill{display:inline-block;padding:3px 9px;border:1.5px solid #000;font:500 12px/1.3 "IBM Plex Mono",monospace;white-space:nowrap}
+.ssm-empty{padding:var(--s5) var(--s3)!important;text-align:center;color:#3f3f3a;line-height:1.6}
+.ssm-bar{position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3);margin-top:var(--s3);padding:var(--s3);background:#ecece8;border-top:3px solid #000}
+.ssm-bar .description{flex:1 1 260px;margin:0;color:#3f3f3a}
+.ssm-bar .ssm-seg{margin:0}
+.ssm-go.button-primary{min-height:40px;padding:0 20px;font-weight:700}
+.ssm-pg{margin:var(--s3) 0 0}
+
+/* Caja del producto */
+.ssm-box .ssm-ms{justify-content:space-between;padding:4px 0 var(--s3);border-bottom:1px solid rgba(0,0,0,.16)}
+.ssm-box .ssm-m{flex:1}
+.ssm-box-h{display:flex;justify-content:space-between;align-items:center;margin:var(--s3) 0 var(--s2);font:700 12px/1 "Heebo",sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.ssm-box-h b{background:#b3261e;color:#fff;padding:2px 7px;font:500 12px "IBM Plex Mono",monospace}
+.ssm-box-h.ssm-all b{background:#0b6b2e}
+.ssm-todo li{display:block;padding:8px 0 8px 22px;position:relative;border-bottom:1px solid rgba(0,0,0,.08)}
+.ssm-todo li::before{position:absolute;left:0;top:8px}
+.ssm-todo li span{display:block;font-weight:600;line-height:1.35}
+.ssm-todo li em{display:block;margin-top:2px;font-style:normal;font-size:12px;color:#50503f;line-height:1.4}
+.ssm-done{margin:var(--s2) 0 var(--s3)}
+.ssm-done summary{cursor:pointer;font:700 12px/1 "Heebo",sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:8px 0}
+.ssm-done summary b{background:#0b6b2e;color:#fff;padding:2px 7px;font:500 12px "IBM Plex Mono",monospace;margin-left:6px}
+.ssm-done summary:focus-visible{outline:3px solid #1f3fe0;outline-offset:2px}
+.ssm-actions{display:grid;gap:var(--s2);margin:var(--s3) 0 var(--s2)}
+.ssm-actions .button{text-align:center;min-height:36px;line-height:34px}
+.ssm-t .ssm-m-l{display:none}.ssm-t .ssm-m{grid-template-areas:"n" "b";grid-template-columns:1fr;justify-items:start}.ssm-t .ssm-m-n{justify-self:start}
