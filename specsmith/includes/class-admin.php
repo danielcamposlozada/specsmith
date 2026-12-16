@@ -1,0 +1,406 @@
+<?php
+/**
+ * Pantallas del backoffice: panel, probador de títulos, plantillas y ajustes.
+ * Vive dentro del menú WooCommerce.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+class Specsmith_Admin {
+
+	const SLUG = 'specsmith';
+
+	public static function init() {
+		add_action( 'admin_menu', array( __CLASS__, 'menu' ), 99 );
+		add_action( 'admin_post_specsmith_one', array( __CLASS__, 'handle_one' ) );
+		add_action( 'admin_post_specsmith_bulk', array( __CLASS__, 'handle_bulk' ) );
+		add_action( 'admin_post_specsmith_save_opt', array( __CLASS__, 'save_opt' ) );
+		add_action( 'admin_post_specsmith_save_tpl', array( __CLASS__, 'save_tpl' ) );
+		add_filter( 'bulk_actions-edit-product', array( __CLASS__, 'bulk_actions' ) );
+		add_filter( 'handle_bulk_actions-edit-product', array( __CLASS__, 'handle_bulk_list' ), 10, 3 );
+		add_filter( 'manage_edit-product_columns', array( __CLASS__, 'columns' ) );
+		add_action( 'manage_product_posts_custom_column', array( __CLASS__, 'column' ), 10, 2 );
+		add_action( 'add_meta_boxes', array( __CLASS__, 'metabox' ) );
+		add_action( 'admin_notices', array( __CLASS__, 'notices' ) );
+		add_action( 'admin_head', array( __CLASS__, 'css' ) );
+	}
+
+	/* ---------- menú ---------- */
+
+	public static function menu() {
+		add_submenu_page( 'woocommerce', 'Specsmith', 'Specsmith', 'manage_woocommerce', self::SLUG, array( __CLASS__, 'page' ) );
+	}
+
+	private static function url( $args = array() ) {
+		return add_query_arg( array_merge( array( 'page' => self::SLUG ), $args ), admin_url( 'admin.php' ) );
+	}
+
+	/* ---------- estilos y avisos ---------- */
+
+	public static function css() {
+		echo '<style>
+.ssm-b{display:inline-block;min-width:22px;padding:1px 6px;border-radius:10px;color:#fff;font-weight:600;font-size:11px;text-align:center;margin-right:3px}
+.ssm-b.ok{background:#16A34A}.ssm-b.mid{background:#D97706}.ssm-b.low{background:#DC2626}
+.ssm-card{background:#fff;border:1px solid #dcdcde;border-radius:6px;padding:14px 18px;margin:14px 0;max-width:1100px}
+.ssm-card h2{margin-top:0}.ssm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;max-width:1100px}
+.ssm-stat{background:#fff;border:1px solid #dcdcde;border-radius:6px;padding:12px 16px}.ssm-stat b{display:block;font-size:24px}
+.ssm-checks li{margin:2px 0}.ssm-checks .y::before{content:"✔ ";color:#16A34A}.ssm-checks .n::before{content:"✖ ";color:#DC2626}
+.ssm-prev{background:#f6f7f7;border:1px solid #dcdcde;border-radius:4px;padding:10px 16px}
+.ssm-prev table{border-collapse:collapse;width:100%}.ssm-prev th,.ssm-prev td{border-bottom:1px solid #dcdcde;padding:5px 8px;text-align:left}
+.ssm-mono{font-family:Menlo,monospace;font-size:12px}
+</style>';
+	}
+
+	public static function notices() {
+		$key = 'specsmith_msg_' . get_current_user_id();
+		$msg = get_transient( $key );
+		if ( $msg ) {
+			delete_transient( $key );
+			echo '<div class="notice notice-success is-dismissible"><p>' . wp_kses_post( $msg ) . '</p></div>';
+		}
+	}
+
+	private static function flash( $msg ) {
+		set_transient( 'specsmith_msg_' . get_current_user_id(), $msg, 120 );
+	}
+
+	private static function badge( $n ) {
+		return '<span class="ssm-b ' . esc_attr( Specsmith_Scorer::band( $n ) ) . '">' . (int) $n . '</span>';
+	}
+
+	private static function badges( $s ) {
+		return 'SEO ' . self::badge( $s['seo'] ) . ' GEO ' . self::badge( $s['geo'] ) . ' AEO ' . self::badge( $s['aeo'] );
+	}
+
+	/* ---------- lista de productos ---------- */
+
+	public static function columns( $cols ) {
+		$cols['specsmith'] = 'SEO · GEO · AEO';
+		return $cols;
+	}
+
+	public static function column( $col, $post_id ) {
+		if ( 'specsmith' !== $col ) {
+			return;
+		}
+		$p = wc_get_product( $post_id );
+		if ( $p ) {
+			echo wp_kses_post( self::badges( Specsmith_Scorer::score( $p ) ) );
+		}
+	}
+
+	public static function bulk_actions( $a ) {
+		$a['specsmith_fill'] = 'Generar ficha (solo lo vacío)';
+		$a['specsmith_over'] = 'Regenerar ficha (reemplaza texto y SEO)';
+		return $a;
+	}
+
+	public static function handle_bulk_list( $redirect, $action, $ids ) {
+		if ( ! in_array( $action, array( 'specsmith_fill', 'specsmith_over' ), true ) ) {
+			return $redirect;
+		}
+		$n = self::run_many( $ids, 'specsmith_over' === $action );
+		self::flash( 'Ficha generada en <strong>' . (int) $n . '</strong> productos. Podés deshacerla producto por producto desde su pantalla de edición.' );
+		return $redirect;
+	}
+
+	private static function run_many( $ids, $over ) {
+		$n = 0;
+		foreach ( (array) $ids as $id ) {
+			if ( false !== Specsmith_Apply::apply( (int) $id, $over ) ) {
+				++$n;
+			}
+		}
+		return $n;
+	}
+
+	/* ---------- acciones ---------- */
+
+	public static function handle_one() {
+		$id = isset( $_GET['id'] ) ? absint( $_GET['id'] ) : 0;
+		check_admin_referer( 'specsmith_one_' . $id );
+		if ( ! $id || ! current_user_can( 'edit_post', $id ) ) {
+			wp_die( 'No tenés permiso para editar este producto.' );
+		}
+		$mode = isset( $_GET['mode'] ) ? sanitize_key( $_GET['mode'] ) : 'fill';
+		if ( 'undo' === $mode ) {
+			self::flash( Specsmith_Apply::undo( $id ) ? 'Ficha deshecha: el producto volvió a como estaba.' : 'No hay una ficha para deshacer en este producto.' );
+		} else {
+			$r = Specsmith_Apply::apply( $id, 'over' === $mode );
+			if ( false === $r ) {
+				self::flash( 'No se pudo generar la ficha.' );
+			} else {
+				self::flash( $r ? 'Ficha generada: ' . esc_html( implode( ', ', $r ) ) . '.' : 'No había nada para completar: todo ya estaba cargado.' );
+			}
+		}
+		wp_safe_redirect( get_edit_post_link( $id, 'raw' ) );
+		exit;
+	}
+
+	public static function handle_bulk() {
+		check_admin_referer( 'specsmith_bulk' );
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			wp_die( 'Sin permiso.' );
+		}
+		$ids = isset( $_POST['ids'] ) ? array_map( 'absint', (array) $_POST['ids'] ) : array();
+		$n   = self::run_many( $ids, isset( $_POST['mode'] ) && 'over' === $_POST['mode'] );
+		self::flash( 'Ficha generada en <strong>' . (int) $n . '</strong> productos.' );
+		wp_safe_redirect( self::url() );
+		exit;
+	}
+
+	public static function save_opt() {
+		check_admin_referer( 'specsmith_opt' );
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			wp_die( 'Sin permiso.' );
+		}
+		$in  = isset( $_POST['o'] ) ? (array) wp_unslash( $_POST['o'] ) : array();
+		$old = Specsmith_Engine::defaults();
+		$new = array();
+		foreach ( $old as $k => $def ) {
+			if ( 'faq_schema' === $k ) {
+				$new[ $k ] = empty( $in[ $k ] ) ? 0 : 1;
+			} elseif ( 'marcas_extra' === $k ) {
+				$new[ $k ] = sanitize_textarea_field( isset( $in[ $k ] ) ? $in[ $k ] : '' );
+			} else {
+				$new[ $k ] = sanitize_text_field( isset( $in[ $k ] ) ? $in[ $k ] : '' );
+			}
+		}
+		update_option( Specsmith_Engine::OPT, $new );
+		self::flash( 'Ajustes guardados.' );
+		wp_safe_redirect( self::url( array( 'tab' => 'ajustes' ) ) );
+		exit;
+	}
+
+	public static function save_tpl() {
+		check_admin_referer( 'specsmith_tpl' );
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			wp_die( 'Sin permiso.' );
+		}
+		$tipo = isset( $_POST['tipo'] ) ? sanitize_key( $_POST['tipo'] ) : '';
+		$all  = Specsmith_Defaults::all();
+		if ( ! isset( $all[ $tipo ] ) ) {
+			wp_die( 'Tipo desconocido.' );
+		}
+		$cur = (array) get_option( Specsmith_Engine::TPL, array() );
+		if ( ! empty( $_POST['restore'] ) ) {
+			unset( $cur[ $tipo ] );
+			self::flash( 'Plantilla restaurada a la versión original.' );
+		} else {
+			$cur[ $tipo ] = sanitize_textarea_field( wp_unslash( isset( $_POST['text'] ) ? $_POST['text'] : '' ) );
+			self::flash( 'Plantilla guardada.' );
+		}
+		update_option( Specsmith_Engine::TPL, $cur );
+		wp_safe_redirect( self::url( array( 'tab' => 'plantillas', 'tipo' => $tipo ) ) );
+		exit;
+	}
+
+	/* ---------- ficha dentro del producto ---------- */
+
+	public static function metabox() {
+		add_meta_box( 'specsmith_box', 'Specsmith (SEO · GEO · AEO)', array( __CLASS__, 'metabox_html' ), 'product', 'side', 'default' );
+	}
+
+	public static function metabox_html( $post ) {
+		$p = wc_get_product( $post->ID );
+		if ( ! $p ) {
+			return;
+		}
+		$s    = Specsmith_Scorer::score( $p );
+		$link = function ( $mode ) use ( $post ) {
+			return wp_nonce_url( admin_url( 'admin-post.php?action=specsmith_one&id=' . $post->ID . '&mode=' . $mode ), 'specsmith_one_' . $post->ID );
+		};
+		echo '<p>' . wp_kses_post( self::badges( $s ) ) . '</p><ul class="ssm-checks">';
+		foreach ( $s['checks'] as $c ) {
+			echo '<li class="' . ( $c['ok'] ? 'y' : 'n' ) . '">' . esc_html( $c['label'] ) . '</li>';
+		}
+		echo '</ul><p><a class="button button-primary" href="' . esc_url( $link( 'fill' ) ) . '">Generar (solo lo vacío)</a></p>';
+		echo '<p><a class="button" href="' . esc_url( $link( 'over' ) ) . '" onclick="return confirm(\'Esto reemplaza la descripción, el resumen y el SEO actuales. Podés deshacerlo después. ¿Seguimos?\')">Regenerar (reemplaza)</a></p>';
+		if ( get_post_meta( $post->ID, Specsmith_Apply::BACKUP, true ) ) {
+			echo '<p><a class="button-link-delete" href="' . esc_url( $link( 'undo' ) ) . '">Deshacer la ficha (vuelve al estado original)</a></p>';
+		}
+		echo '<p class="description">Si guardás cambios a mano después de generar, volvé a revisar el puntaje.</p>';
+	}
+
+	/* ---------- páginas ---------- */
+
+	public static function page() {
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			wp_die( 'Sin permiso.' );
+		}
+		$tab  = isset( $_GET['tab'] ) ? sanitize_key( $_GET['tab'] ) : 'panel';
+		$tabs = array( 'panel' => 'Panel', 'probar' => 'Probar un título', 'plantillas' => 'Plantillas', 'ajustes' => 'Ajustes' );
+		echo '<div class="wrap"><h1>Specsmith <small style="font-weight:400;font-size:13px">v' . esc_html( SPECSMITH_VERSION ) . ' · por reglas, sin IA</small></h1><h2 class="nav-tab-wrapper">';
+		foreach ( $tabs as $k => $label ) {
+			echo '<a class="nav-tab' . ( $tab === $k ? ' nav-tab-active' : '' ) . '" href="' . esc_url( self::url( array( 'tab' => $k ) ) ) . '">' . esc_html( $label ) . '</a>';
+		}
+		echo '</h2>';
+		switch ( $tab ) {
+			case 'probar':
+				self::tab_probar();
+				break;
+			case 'plantillas':
+				self::tab_plantillas();
+				break;
+			case 'ajustes':
+				self::tab_ajustes();
+				break;
+			default:
+				self::tab_panel();
+		}
+		echo '</div>';
+	}
+
+	private static function tab_panel() {
+		global $wpdb;
+		$filtro = isset( $_GET['f'] ) && 'todos' === $_GET['f'] ? 'todos' : 'vacios';
+		$paged  = max( 1, isset( $_GET['paged'] ) ? absint( $_GET['paged'] ) : 1 );
+		$total  = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type='product' AND post_status IN ('publish','draft','private')" );
+		$vacios = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type='product' AND post_status IN ('publish','draft','private') AND TRIM(post_content)=''" );
+		$hechos = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key='_specsmith_fecha'" );
+		echo '<div class="ssm-grid" style="margin-top:14px"><div class="ssm-stat"><b>' . (int) $total . '</b>productos</div><div class="ssm-stat"><b>' . (int) $vacios . '</b>sin descripción</div><div class="ssm-stat"><b>' . (int) $hechos . '</b>con ficha generada</div></div>';
+
+		$filter = function ( $where ) use ( $wpdb ) {
+			return $where . " AND TRIM({$wpdb->posts}.post_content) = ''";
+		};
+		if ( 'vacios' === $filtro ) {
+			add_filter( 'posts_where', $filter );
+		}
+		$q = new WP_Query(
+			array(
+				'post_type'      => 'product',
+				'post_status'    => array( 'publish', 'draft', 'private' ),
+				'posts_per_page' => 25,
+				'paged'          => $paged,
+				'orderby'        => 'date',
+				'order'          => 'DESC',
+			)
+		);
+		if ( 'vacios' === $filtro ) {
+			remove_filter( 'posts_where', $filter );
+		}
+
+		echo '<div class="ssm-card"><p>Ver: <a href="' . esc_url( self::url( array( 'f' => 'vacios' ) ) ) . '"><strong>' . ( 'vacios' === $filtro ? 'Sin descripción' : 'Sin descripción' ) . '</strong></a> · <a href="' . esc_url( self::url( array( 'f' => 'todos' ) ) ) . '">Todos</a></p>';
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		wp_nonce_field( 'specsmith_bulk' );
+		echo '<input type="hidden" name="action" value="specsmith_bulk">';
+		echo '<table class="widefat striped"><thead><tr><td class="check-column"><input type="checkbox" onclick="document.querySelectorAll(\'.ssm-ck\').forEach(c=>c.checked=this.checked)"></td><th>Producto</th><th>Tipo detectado</th><th>Puntaje</th></tr></thead><tbody>';
+		if ( ! $q->have_posts() ) {
+			echo '<tr><td></td><td colspan="3">No hay productos en esta vista.</td></tr>';
+		}
+		while ( $q->have_posts() ) {
+			$q->the_post();
+			$p = wc_get_product( get_the_ID() );
+			if ( ! $p ) {
+				continue;
+			}
+			$parsed = Specsmith_Parser::parse( $p->get_name() );
+			$tipo   = Specsmith_Parser::TIPOS[ $parsed['tipo'] ][0];
+			echo '<tr><th class="check-column"><input class="ssm-ck" type="checkbox" name="ids[]" value="' . (int) get_the_ID() . '"></th><td><a href="' . esc_url( get_edit_post_link( get_the_ID() ) ) . '">' . esc_html( $p->get_name() ) . '</a></td><td>' . esc_html( $tipo ) . '</td><td>' . wp_kses_post( self::badges( Specsmith_Scorer::score( $p ) ) ) . '</td></tr>';
+		}
+		wp_reset_postdata();
+		echo '</tbody></table>';
+		echo '<p><label><input type="radio" name="mode" value="fill" checked> Solo completar lo vacío</label> &nbsp; <label><input type="radio" name="mode" value="over"> Reemplazar descripción, resumen y SEO</label></p>';
+		echo '<p><button class="button button-primary">Generar ficha a los seleccionados</button> <span class="description">Los atributos que ya existen nunca se tocan. Cada producto se puede deshacer desde su edición.</span></p></form>';
+		$pages = (int) $q->max_num_pages;
+		if ( $pages > 1 ) {
+			echo '<p>' . wp_kses_post(
+				paginate_links(
+					array(
+						'base'    => add_query_arg( 'paged', '%#%', self::url( array( 'f' => $filtro ) ) ),
+						'format'  => '',
+						'current' => $paged,
+						'total'   => $pages,
+					)
+				)
+			) . '</p>';
+		}
+		echo '</div>';
+	}
+
+	private static function tab_probar() {
+		$t = isset( $_GET['t'] ) ? sanitize_text_field( wp_unslash( $_GET['t'] ) ) : '';
+		echo '<div class="ssm-card"><h2>Probar un título</h2><p>Escribí o pegá el título de un producto y mirá qué ficha saldría, sin tocar ningún producto.</p>';
+		echo '<form method="get"><input type="hidden" name="page" value="' . esc_attr( self::SLUG ) . '"><input type="hidden" name="tab" value="probar">';
+		echo '<input type="text" name="t" value="' . esc_attr( $t ) . '" class="large-text" placeholder="SSD M.2 1TB ADATA LEGEND 900 4x4 7000MBPs"> <p><button class="button button-primary">Ver ficha</button></p></form></div>';
+		if ( '' === $t ) {
+			return;
+		}
+		$f = Specsmith_Engine::build( null, $t );
+		echo '<div class="ssm-card"><h2>Resultado</h2><p><strong>Tipo detectado:</strong> ' . esc_html( Specsmith_Parser::TIPOS[ $f['tipo'] ][0] ) . '</p>';
+		echo '<p><strong>Datos extraídos:</strong> ';
+		$bits = array();
+		foreach ( $f['v'] as $k => $val ) {
+			if ( '' !== $val && ! in_array( $k, array( 'tienda', 'garantia', 'factura', 'pagos', 'retiro', 'cta', 'tipo', 'tipo_cap', 'un_tipo', 'sku', 'titulo_h' ), true ) ) {
+				$bits[] = '<code>' . esc_html( $k ) . '</code> = ' . esc_html( $val );
+			}
+		}
+		echo wp_kses_post( implode( ' · ', $bits ) ) . '</p>';
+		echo '<p><strong>Título SEO</strong> (' . (int) mb_strlen( $f['meta_title'] ) . ' caracteres): ' . esc_html( $f['meta_title'] ) . '<br><strong>Descripción SEO</strong> (' . (int) mb_strlen( $f['meta_desc'] ) . ' caracteres): ' . esc_html( $f['meta_desc'] ) . '</p>';
+		echo '<p><strong>Resumen:</strong></p><div class="ssm-prev">' . wp_kses_post( $f['excerpt'] ) . '</div>';
+		echo '<p><strong>Descripción:</strong></p><div class="ssm-prev">' . wp_kses_post( $f['html'] ) . '</div></div>';
+	}
+
+	private static function tab_plantillas() {
+		$all  = Specsmith_Defaults::all();
+		$tipo = isset( $_GET['tipo'] ) ? sanitize_key( $_GET['tipo'] ) : 'ssd';
+		if ( ! isset( $all[ $tipo ] ) ) {
+			$tipo = 'generico';
+		}
+		$custom = (array) get_option( Specsmith_Engine::TPL, array() );
+		echo '<div class="ssm-card"><h2>Plantillas por tipo de producto</h2><p>Cada tipo tiene su plantilla. Los tipos sin plantilla propia (cooler, mousepad, impresora, etc.) usan la genérica. La plantilla <code>_base</code> aporta lo común: encabezados, cierre, preguntas de garantía y SEO.</p><p>';
+		foreach ( array_keys( $all ) as $k ) {
+			$label = '_base' === $k ? 'Base (común)' : ucfirst( $k );
+			echo '<a class="button' . ( $k === $tipo ? ' button-primary' : '' ) . '" href="' . esc_url( self::url( array( 'tab' => 'plantillas', 'tipo' => $k ) ) ) . '">' . esc_html( $label ) . ( isset( $custom[ $k ] ) ? ' ✎' : '' ) . '</a> ';
+		}
+		echo '</p><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		wp_nonce_field( 'specsmith_tpl' );
+		echo '<input type="hidden" name="action" value="specsmith_save_tpl"><input type="hidden" name="tipo" value="' . esc_attr( $tipo ) . '">';
+		echo '<textarea name="text" rows="28" class="large-text ssm-mono">' . esc_textarea( Specsmith_Engine::template_text( $tipo ) ) . '</textarea>';
+		echo '<p><button class="button button-primary">Guardar plantilla</button> <label><input type="checkbox" name="restore" value="1"> Restaurar la versión original</label></p></form>';
+		echo '<details><summary><strong>Cómo se escribe una plantilla</strong></summary><ul style="list-style:disc;margin-left:20px">';
+		echo '<li><code>{variable}</code> se reemplaza por el dato (por ejemplo <code>{marca}</code>, <code>{capacidad}</code>, <code>{garantia}</code>, <code>{tienda}</code>). Mirá las disponibles en la pestaña "Probar un título".</li>';
+		echo '<li><code>[[ de la marca {marca} ]]</code>: el bloque entero desaparece si falta el dato de adentro.</li>';
+		echo '<li>Beneficios, "para quién" y ficha técnica: si a una línea le falta un dato, no se muestra.</li>';
+		echo '<li>Ficha técnica: <code>Etiqueta = {variable}</code>. Preguntas: una línea <code>P:</code> y la siguiente <code>R:</code>.</li>';
+		echo '<li>Secciones: definicion, corta, para_quien, beneficios, specs, faq, cierre, meta_title, meta_desc, alt y los encabezados h_*. En meta_title y meta_desc podés poner varias líneas: se elige la más larga que entre en Google.</li>';
+		echo '<li>Escribí como hablás con el cliente: directo, en vos, con datos reales y sin exclamaciones.</li></ul></details></div>';
+	}
+
+	private static function tab_ajustes() {
+		$o = Specsmith_Engine::opt();
+		$f = function ( $key, $label, $help = '', $big = false ) use ( $o ) {
+			echo '<tr><th><label>' . esc_html( $label ) . '</label></th><td>';
+			if ( $big ) {
+				echo '<textarea name="o[' . esc_attr( $key ) . ']" rows="3" class="large-text">' . esc_textarea( $o[ $key ] ) . '</textarea>';
+			} else {
+				echo '<input type="text" name="o[' . esc_attr( $key ) . ']" value="' . esc_attr( $o[ $key ] ) . '" class="regular-text" style="width:100%;max-width:640px">';
+			}
+			if ( $help ) {
+				echo '<p class="description">' . esc_html( $help ) . '</p>';
+			}
+			echo '</td></tr>';
+		};
+		echo '<div class="ssm-card"><h2>Ajustes</h2><p>Estos datos entran en las plantillas. Cargá solo cosas ciertas: aparecen publicadas en cada producto.</p><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		wp_nonce_field( 'specsmith_opt' );
+		echo '<input type="hidden" name="action" value="specsmith_save_opt"><table class="form-table">';
+		$f( 'tienda', 'Nombre de la tienda' );
+		$f( 'garantia_comp', 'Garantía de componentes', 'Por ejemplo "6 meses". Si lo dejás vacío, no se menciona la garantía.' );
+		$f( 'garantia_pc', 'Garantía de PC armada', 'Por ejemplo "12 meses".' );
+		$f( 'garantia_nb', 'Garantía de notebooks', 'Vacío por defecto: cargala solo si es un dato confirmado.' );
+		$f( 'factura', 'Factura' );
+		$f( 'pagos', 'Medios de pago', '', true );
+		$f( 'retiro', 'Retiro en el local' );
+		$f( 'cta', 'Llamada a la acción final', 'Una frase que invite a escribir por WhatsApp.', true );
+		echo '<tr><th>Plugin de SEO</th><td><select name="o[seo_plugin]">';
+		foreach ( array( 'auto' => 'Detectar solo', 'siteseo' => 'SiteSEO', 'seopress' => 'SEOPress', 'yoast' => 'Yoast SEO', 'rankmath' => 'Rank Math', 'none' => 'Ninguno (guardar aparte)' ) as $k => $l ) {
+			echo '<option value="' . esc_attr( $k ) . '"' . selected( $o['seo_plugin'], $k, false ) . '>' . esc_html( $l ) . '</option>';
+		}
+		echo '</select><p class="description">Dónde se guardan el título y la descripción SEO. Probá con un producto antes de generar en lote y confirmá que se vean en el plugin de SEO.</p></td></tr>';
+		echo '<tr><th>Preguntas frecuentes</th><td><label><input type="checkbox" name="o[faq_schema]" value="1"' . checked( (int) $o['faq_schema'], 1, false ) . '> Publicar datos estructurados de preguntas (FAQPage)</label></td></tr>';
+		$f( 'marcas_extra', 'Marcas extra', 'Una por línea o separadas por coma. Se suman a las que el plugin ya conoce.', true );
+		echo '</table><p><button class="button button-primary">Guardar ajustes</button></p></form></div>';
+	}
+}

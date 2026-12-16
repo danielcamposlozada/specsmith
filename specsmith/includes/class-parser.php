@@ -1,0 +1,447 @@
+<?php
+/**
+ * Lee el título (y las categorías) de un producto y extrae sus datos técnicos con reglas.
+ * No usa IA: expresiones regulares, listas de marcas y un diccionario de tipos.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+class Specsmith_Parser {
+
+	/** Tipo => [nombre, género: m, f o p (plural)] */
+	const TIPOS = array(
+		'pc'        => array( 'PC armada', 'f' ),
+		'notebook'  => array( 'notebook', 'f' ),
+		'monitor'   => array( 'monitor', 'm' ),
+		'mother'    => array( 'placa madre', 'f' ),
+		'gpu'       => array( 'placa de video', 'f' ),
+		'cpu'       => array( 'procesador', 'm' ),
+		'ram'       => array( 'memoria RAM', 'f' ),
+		'ssd'       => array( 'disco SSD', 'm' ),
+		'hdd'       => array( 'disco rígido', 'm' ),
+		'fuente'    => array( 'fuente de alimentación', 'f' ),
+		'gabinete'  => array( 'gabinete', 'm' ),
+		'cooler'    => array( 'sistema de refrigeración', 'm' ),
+		'auricular' => array( 'auriculares', 'p' ),
+		'mouse'     => array( 'mouse', 'm' ),
+		'mousepad'  => array( 'mousepad', 'm' ),
+		'teclado'   => array( 'teclado', 'm' ),
+		'impresora' => array( 'impresora', 'f' ),
+		'webcam'    => array( 'cámara web', 'f' ),
+		'microfono' => array( 'micrófono', 'm' ),
+		'joystick'  => array( 'joystick', 'm' ),
+		'router'    => array( 'equipo de red', 'm' ),
+		'generico'  => array( 'producto', 'm' ),
+	);
+
+	/** Variables que las plantillas pueden usar. */
+	const VARS = array(
+		'titulo', 'titulo_h', 'marca', 'modelo', 'capacidad', 'ddr', 'mhz', 'interfaz', 'velocidad',
+		'pulgadas', 'hz', 'resolucion', 'panel', 'potencia', 'certificacion', 'modular', 'socket',
+		'chipset', 'formato', 'cpu', 'gpu', 'vram', 'ram', 'almacenamiento', 'color', 'rgb',
+		'conexion', 'dpi', 'vidrio',
+	);
+
+	private static function type_rx() {
+		return array(
+			'pc'        => '/\b(PC|COMPUTADORA|ALL IN ONE|IDEAL PARA)\b/',
+			'notebook'  => '/\b(NOTEBOOK|LAPTOP)\b/',
+			'monitor'   => '/\bMONITOR(ES)?\b/',
+			'mother'    => '/\b(MOTHERBOARD|MOTHER|PLACA MADRE)\b/',
+			'gpu'       => '/\b(PLACA DE VIDEO|PLACA VIDEO|GEFORCE|RADEON|RTX|GTX|RX ?\d{3,4})\b/',
+			'cpu'       => '/\b(PROCESADOR|MICROPROCESADOR|MICRO|RYZEN|CORE I[3579]|CORE ULTRA)\b/',
+			'ram'       => '/\b(MEMORIA(S)?|RAM|D[DR]R[2345])\b/',
+			'ssd'       => '/\b(SSD|NVME|M\.2)\b/',
+			'hdd'       => '/\b(HDD|DISCO)\b/',
+			'fuente'    => '/\b(FUENTE|PSU)\b/',
+			'gabinete'  => '/\b(GABINETE(S)?|CASE)\b/',
+			'cooler'    => '/\b(COOLER|WATERCOOLING|WATER COOLING|REFRIGERACION|DISIPADOR|VENTILADOR|FAN)\b/',
+			'auricular' => '/\b(AURICULAR(ES)?|HEADSET|HEADPHONES?|AUDIFONOS?)\b/',
+			'mousepad'  => '/\b(MOUSEPAD|MOUSE PAD|PAD)\b/',
+			'mouse'     => '/\bMOUSE\b/',
+			'teclado'   => '/\b(TECLADO|KEYBOARD)\b/',
+			'impresora' => '/\b(IMPRESORA|MULTIFUNCION|CARTUCHO|TINTA|TONER)\b/',
+			'webcam'    => '/\b(WEBCAM|CAMARA WEB|CAMARAS WEB)\b/',
+			'microfono' => '/\bMICROFONO(S)?\b/',
+			'joystick'  => '/\b(JOYSTICK|GAMEPAD)\b/',
+			'router'    => '/\b(ROUTER|ACCESS POINT|SWITCH|ADAPTADOR WIFI|PLACA DE RED)\b/',
+		);
+	}
+
+	/** Marcas conocidas (forma canónica). Se pueden sumar más desde Ajustes. */
+	public static function brands() {
+		$base = 'ADATA,AMD,Intel,NVIDIA,Kingston,Corsair,ASUS,MSI,Gigabyte,Logitech,Redragon,HyperX,Seagate,Western Digital,Samsung,LG,AOC,HP,Epson,Canon,Brother,Lenovo,Acer,Dell,Galax,Zotac,PNY,Crucial,Team Group,XPG,Thermaltake,Cooler Master,NZXT,EVGA,Sentey,Aerocool,TGT,Noga,Netmak,TP-Link,D-Link,Xiaomi,Genius,Trust,Havit,Glorious,Razer,SteelSeries,JBL,Sony,Philips,ViewSonic,BenQ,Gamemax,Antec,Seasonic,ASRock,Biostar,Patriot,Lexar,SanDisk,Toshiba,Hikvision,Tenda,Mercusys,Sapphire,PowerColor,XFX,Palit,Gainward,Asrock,Be Quiet,Deepcool,Cougar,Mars Gaming,Level Up,Vorago,Verbatim,Elgato,Ubiquiti,Huawei,Motorola';
+		$list = array_map( 'trim', explode( ',', $base ) );
+		$extra = Specsmith_Engine::opt( 'marcas_extra' );
+		if ( $extra ) {
+			foreach ( preg_split( '/[,\n]+/', $extra ) as $m ) {
+				$m = trim( $m );
+				if ( '' !== $m ) {
+					$list[] = $m;
+				}
+			}
+		}
+		usort(
+			$list,
+			function ( $a, $b ) {
+				return strlen( $b ) - strlen( $a );
+			}
+		);
+		return array_values( array_unique( $list ) );
+	}
+
+	private static function acronyms() {
+		return array(
+			'PC', 'AMD', 'RGB', 'ARGB', 'SSD', 'HDD', 'RAM', 'USB', 'LED', 'LCD', 'IPS', 'VA', 'TN', 'OLED', 'HDMI',
+			'DDR', 'ATX', 'GPU', 'CPU', 'RTX', 'GTX', 'UHD', 'FHD', 'QHD', 'HD', 'GB', 'TB', 'MB', 'RX', 'XT', 'TI',
+			'DPI', 'AIO', 'PSU', 'VGA', 'SATA', 'DDR', 'IA', 'ARGB', 'NVME' => 'NVMe', 'PCIE' => 'PCIe', 'WIFI' => 'WiFi', 'MHZ' => 'MHz', 'HZ' => 'Hz',
+		);
+	}
+
+	/** Pasa un título de proveedor (MAYÚSCULAS, mezclado) a un título legible. */
+	public static function nice_title( $raw ) {
+		$brands = array();
+		foreach ( self::brands() as $b ) {
+			$brands[ strtoupper( $b ) ] = $b;
+		}
+		$ac = array();
+		foreach ( self::acronyms() as $k => $val ) {
+			if ( is_int( $k ) ) {
+				$ac[ $val ] = $val;
+			} else {
+				$ac[ $k ] = $val;
+			}
+		}
+		// Errores comunes de carga y unidades.
+		$raw = preg_replace( '/\bDRR([2-5])\b/i', 'DDR$1', $raw );
+		$raw = preg_replace_callback(
+			'/(\d)\s?(gb|tb|mb)\b/i',
+			function ( $m ) {
+				return $m[1] . strtoupper( $m[2] );
+			},
+			$raw
+		);
+		$raw = preg_replace( '/(\d)\s?MBP?S\b/i', '$1 MB/s', $raw );
+		$raw = preg_replace( '/(\d)\s?x\s?(\d)/i', '$1x$2', $raw );
+
+		$conn  = array( 'de', 'del', 'para', 'con', 'y', 'o', 'la', 'el', 'en', 'sin', 'por' );
+		$words = explode( ' ', $raw );
+		$out   = array();
+		foreach ( $words as $i => $w ) {
+			if ( '' === $w ) {
+				continue;
+			}
+			$up = strtoupper( $w );
+			if ( $i > 0 && in_array( strtolower( $w ), $conn, true ) ) {
+				$out[] = strtolower( $w );
+			} elseif ( isset( $brands[ $up ] ) ) {
+				$out[] = $brands[ $up ];
+			} elseif ( isset( $ac[ $up ] ) ) {
+				$out[] = $ac[ $up ];
+			} elseif ( preg_match( '/\d/', $w ) ) {
+				if ( preg_match( '/^\d+x\d+$/i', $w ) ) {
+					$out[] = strtolower( $w );
+				} elseif ( $w === strtolower( $w ) || preg_match( '/^[A-Z][a-z]{1,3}\d+[A-Za-z]?$/', $w ) ) {
+					$out[] = strtoupper( $w );
+				} else {
+					$out[] = $w;
+				}
+			} elseif ( $w === $up && strlen( $w ) >= 4 ) {
+				$out[] = mb_convert_case( $w, MB_CASE_TITLE, 'UTF-8' );
+			} elseif ( $w === strtolower( $w ) ) {
+				$out[] = ucfirst( $w );
+			} else {
+				$out[] = $w;
+			}
+		}
+		return trim( implode( ' ', $out ) );
+	}
+
+	private static function detect( $u, $cats ) {
+		$best = '';
+		$pos  = PHP_INT_MAX;
+		foreach ( self::type_rx() as $tipo => $rx ) {
+			if ( preg_match( $rx, $u, $m, PREG_OFFSET_CAPTURE ) && $m[0][1] < $pos ) {
+				$pos  = $m[0][1];
+				$best = $tipo;
+			}
+		}
+		if ( '' !== $best ) {
+			return $best;
+		}
+		$catu = strtoupper( remove_accents( implode( ' | ', (array) $cats ) ) );
+		foreach ( self::type_rx() as $tipo => $rx ) {
+			if ( preg_match( $rx, $catu ) ) {
+				return $tipo;
+			}
+		}
+		return 'generico';
+	}
+
+	private static function fmt_cap( $num, $unit ) {
+		$num = rtrim( rtrim( str_replace( ',', '.', $num ), '0' ), '.' );
+		return $num . ' ' . $unit;
+	}
+
+	private static function cpu_nice( $s ) {
+		$s = strtolower( trim( $s ) );
+		$s = preg_replace( '/\s+/', ' ', $s );
+		$s = ucwords( $s );
+		$s = preg_replace_callback(
+			'/\b(\d{3,5})([a-z]{1,3})\b/i',
+			function ( $m ) {
+				return $m[1] . strtoupper( $m[2] );
+			},
+			$s
+		);
+		$s = preg_replace( '/\bI([3579])\b/', 'i$1', $s );
+		$s = preg_replace( '/\bI([3579])-/', 'i$1-', $s );
+		if ( preg_match( '/^i[3579]/', $s ) ) {
+			$s = 'Intel Core ' . $s;
+		}
+		return $s;
+	}
+
+	/**
+	 * @return array{tipo:string,v:array<string,string>}
+	 */
+	public static function parse( $title, $cats = array() ) {
+		$raw = html_entity_decode( wp_strip_all_tags( (string) $title ), ENT_QUOTES, 'UTF-8' );
+		$raw = str_replace( array( '×', '✕' ), 'x', $raw );
+		$raw = trim( preg_replace( '/\s+/u', ' ', $raw ) );
+		$r   = remove_accents( $raw );
+		$u   = strtoupper( $r );
+
+		$tipo = self::detect( $u, $cats );
+		$v    = array_fill_keys( self::VARS, '' );
+
+		$v['titulo']   = self::nice_title( $raw );
+		$v['titulo_h'] = self::short( $v['titulo'], 52 );
+
+		// Marca.
+		$brand_pos = null;
+		foreach ( self::brands() as $b ) {
+			if ( preg_match( '/(?<![A-Z0-9])' . preg_quote( strtoupper( $b ), '/' ) . '(?![A-Z0-9])/', $u, $m, PREG_OFFSET_CAPTURE ) ) {
+				$v['marca'] = $b;
+				$brand_pos  = array( $m[0][1], strlen( $m[0][0] ) );
+				break;
+			}
+		}
+
+		// Memoria y tipo.
+		if ( preg_match( '/\bD[DR]R([2-5])\b/', $u, $m ) ) {
+			$v['ddr'] = 'DDR' . $m[1];
+		}
+		if ( preg_match( '/\b(\d{3,5})\s?(MHZ|MT\/S)\b/', $u, $m ) ) {
+			$v['mhz'] = $m[1] . ' MHz';
+		}
+		if ( preg_match( '/\b(\d{3,5})\s?(MB\/?S|MBPS)\b/', $u, $m ) ) {
+			$v['velocidad'] = $m[1] . ' MB/s';
+		}
+		if ( preg_match( '/\bNVME\b/', $u ) ) {
+			$v['interfaz'] = 'M.2 NVMe';
+		} elseif ( preg_match( '/\bM\.2\b/', $u ) ) {
+			$v['interfaz'] = 'M.2';
+		} elseif ( preg_match( '/\bSATA\b/', $u ) ) {
+			$v['interfaz'] = 'SATA';
+		}
+		if ( $v['interfaz'] && preg_match( '/PCIE?\s?(?:GEN)?\s?([3-5])(?:\.0)?/', $u, $m ) ) {
+			$v['interfaz'] .= ' PCIe ' . $m[1] . '.0';
+		}
+
+		// Capacidades: se clasifican por la palabra de al lado.
+		$cap = array( 'ram' => array(), 'sto' => array(), 'vram' => array(), 'otro' => array() );
+		if ( preg_match_all( '/(?<![\w.,])(\d+(?:[.,]\d+)?)\s?(TB|GB)\b(?:\s+(D[DR]R\d|SSD|NVME|M\.2|HDD|SATA|RAM))?/', $u, $mm, PREG_SET_ORDER | PREG_OFFSET_CAPTURE ) ) {
+			foreach ( $mm as $m ) {
+				$label  = self::fmt_cap( $m[1][0], $m[2][0] );
+				$tag    = isset( $m[3] ) ? $m[3][0] : '';
+				$off    = $m[0][1];
+				$before = substr( $u, max( 0, $off - 14 ), min( 14, $off ) );
+				if ( preg_match( '/D[DR]R|RAM/', $tag ) || preg_match( '/(MEMORIA|RAM)\s*$/', $before ) ) {
+					$cap['ram'][] = $label;
+				} elseif ( preg_match( '/SSD|NVME|M\.2|HDD|SATA/', $tag ) || preg_match( '/(SSD|NVME|M\.2|HDD|DISCO)\s*$/', $before ) ) {
+					$cap['sto'][] = $label;
+				} elseif ( preg_match( '/(RTX|GTX|RX|ARC|RADEON|GEFORCE)[\s\w]{0,12}$/', $before ) ) {
+					$cap['vram'][] = $label;
+				} elseif ( 'TB' === $m[2][0] ) {
+					$cap['sto'][] = $label;
+				} else {
+					$cap['otro'][] = $label;
+				}
+			}
+		}
+		$kit = '';
+		if ( preg_match( '/\b(\d)\s?X\s?(\d+)\s?GB\b/', $u, $m ) ) {
+			$kit = ( (int) $m[1] * (int) $m[2] ) . ' GB (' . $m[1] . ' x ' . $m[2] . ' GB)';
+		}
+		$first_gb = function ( $list, $max = 64 ) {
+			foreach ( $list as $l ) {
+				if ( (int) $l <= $max && false !== strpos( $l, 'GB' ) ) {
+					return $l;
+				}
+			}
+			return '';
+		};
+		$big_gb = function ( $list ) {
+			foreach ( $list as $l ) {
+				if ( (int) $l >= 128 && false !== strpos( $l, 'GB' ) ) {
+					return $l;
+				}
+			}
+			return '';
+		};
+
+		if ( in_array( $tipo, array( 'ram' ), true ) ) {
+			$v['capacidad'] = $kit ? $kit : ( $cap['ram'] ? $cap['ram'][0] : ( $cap['otro'] ? $cap['otro'][0] : '' ) );
+		} elseif ( in_array( $tipo, array( 'ssd', 'hdd' ), true ) ) {
+			$v['capacidad'] = $cap['sto'] ? $cap['sto'][0] : ( $cap['otro'] ? $cap['otro'][0] : '' );
+		} elseif ( 'gpu' === $tipo ) {
+			$v['vram']      = $cap['vram'] ? $cap['vram'][0] : ( $cap['otro'] ? $cap['otro'][0] : '' );
+			$v['capacidad'] = $v['vram'];
+		} elseif ( in_array( $tipo, array( 'pc', 'notebook' ), true ) ) {
+			$ram            = $cap['ram'] ? $cap['ram'][0] : $first_gb( $cap['otro'] );
+			$v['ram']       = trim( $ram . ( $ram && $v['ddr'] ? ' ' . $v['ddr'] : '' ) );
+			$v['almacenamiento'] = $cap['sto'] ? $cap['sto'][0] : $big_gb( $cap['otro'] );
+			$v['vram']      = $cap['vram'] ? $cap['vram'][0] : '';
+		} else {
+			$any            = array_merge( $cap['sto'], $cap['ram'], $cap['otro'] );
+			$v['capacidad'] = $any ? $any[0] : '';
+		}
+
+		// Procesador y placa de video.
+		if ( preg_match( '/\b(RYZEN\s?[3579]\s?\d{4,5}[A-Z0-9]{0,3}|CORE\s?(?:ULTRA\s?)?[3579][\s-]?\d{3,5}[A-Z]{0,2}|I[3579]-?\d{4,5}[A-Z]{0,2}|PENTIUM\s?\w*\s?G?\d{3,4}|CELERON\s?\w*\s?G?\d{3,4}|ATHLON\s?\w*\s?\d{3,4}[A-Z]*)\b/', $u, $m ) ) {
+			$v['cpu'] = self::cpu_nice( $m[1] );
+		}
+		if ( preg_match( '/\b(RTX|GTX|RX)\s?(\d{3,4})((?:\s?(?:TI|SUPER|XT|XTX|GRE))*)\b/', $u, $m ) ) {
+			$tail = trim( preg_replace( '/\s+/', ' ', $m[3] ) );
+			$tail = $tail ? ' ' . ucwords( strtolower( $tail ) ) : '';
+			$tail = str_replace( array( 'Xt', 'Xtx', 'Gre' ), array( 'XT', 'XTX', 'GRE' ), $tail );
+			$pre  = ( 'RX' === $m[1] ) ? 'AMD Radeon RX ' : 'NVIDIA GeForce ' . $m[1] . ' ';
+			$v['gpu'] = $pre . $m[2] . $tail;
+		} elseif ( preg_match( '/\bRADEON\s?(\d{3}M)\b/', $u, $m ) ) {
+			$v['gpu'] = 'AMD Radeon ' . $m[1] . ' (integrada)';
+		}
+
+		// Pantalla.
+		if ( preg_match( '/(\d{2}(?:[.,]\d)?)\s?(?:"|”|\'\'|PULG(?:ADAS)?\b|IN\b)/', $r, $m ) ) {
+			$v['pulgadas'] = str_replace( '.', ',', $m[1] ) . '"';
+		} elseif ( in_array( $tipo, array( 'monitor', 'pc', 'notebook' ), true ) && preg_match( '/\b(?:LED|LCD|MONITOR)\s?(\d{2}(?:[.,]\d)?)\b(?!\s?(?:GB|TB|W\b))/', $u, $m ) ) {
+			$v['pulgadas'] = str_replace( '.', ',', $m[1] ) . '"';
+		}
+		if ( preg_match( '/\b(\d{2,3})\s?HZ\b/', $u, $m ) ) {
+			$v['hz'] = $m[1] . ' Hz';
+		}
+		if ( preg_match( '/\b(4K|UHD|2160P)\b/', $u ) ) {
+			$v['resolucion'] = '4K UHD (3840 x 2160)';
+		} elseif ( preg_match( '/\b(QHD|2K|1440P)\b/', $u ) ) {
+			$v['resolucion'] = 'QHD (2560 x 1440)';
+		} elseif ( preg_match( '/\b(FULL ?HD|FHD|1080P)\b/', $u ) ) {
+			$v['resolucion'] = 'Full HD (1920 x 1080)';
+		}
+		if ( preg_match( '/\b(IPS|OLED|VA|TN)\b/', $u, $m ) ) {
+			$v['panel'] = $m[1];
+		}
+
+		// Fuente.
+		if ( 'fuente' === $tipo && preg_match( '/\b(\d{3,4})\s?W\b/', $u, $m ) ) {
+			$v['potencia'] = $m[1] . ' W';
+		}
+		if ( preg_match( '/80\s?\+?\s?(?:PLUS)?\s?(WHITE|BRONZE|SILVER|GOLD|PLATINUM|TITANIUM)?/', $u, $m ) && 'fuente' === $tipo ) {
+			$v['certificacion'] = '80 Plus' . ( ! empty( $m[1] ) ? ' ' . ucfirst( strtolower( $m[1] ) ) : '' );
+		}
+		if ( preg_match( '/\b(FULL MODULAR|SEMI MODULAR|MODULAR)\b/', $u, $m ) ) {
+			$v['modular'] = ucfirst( strtolower( $m[1] ) );
+		}
+
+		// Placa madre y gabinete.
+		if ( preg_match( '/\b(AM[345]|LGA\s?\d{3,4})\b/', $u, $m ) ) {
+			$v['socket'] = str_replace( ' ', '', $m[1] );
+		}
+		if ( preg_match( '/\b([ABHXZQ]\d{3}[EM]?)\b/', $u, $m ) && in_array( $tipo, array( 'mother', 'pc' ), true ) ) {
+			$v['chipset'] = $m[1];
+		}
+		if ( preg_match( '/\b(MICRO[\s-]?ATX|M-?ATX|MINI[\s-]?ITX|E-?ATX|ATX)\b/', $u, $m ) ) {
+			$f = strtoupper( $m[1] );
+			$v['formato'] = preg_match( '/MICRO|M-?ATX/', $f ) ? 'Micro ATX' : ( preg_match( '/ITX/', $f ) ? 'Mini ITX' : ( preg_match( '/^E/', $f ) ? 'E-ATX' : 'ATX' ) );
+		}
+		if ( preg_match( '/\b(VIDRIO TEMPLADO|TEMPERED GLASS|GLASS)\b/', $u ) ) {
+			$v['vidrio'] = 'Vidrio templado';
+		}
+
+		// Periféricos.
+		if ( preg_match( '/\b(ARGB|RGB)\b/', $u, $m ) ) {
+			$v['rgb'] = $m[1];
+		}
+		if ( preg_match( '/\b(WIRELESS|INALAMBRIC[OA]S?|2\.4G)\b/', $u ) ) {
+			$v['conexion'] = 'inalámbrico';
+		} elseif ( preg_match( '/\bBLUETOOTH\b/', $u ) ) {
+			$v['conexion'] = 'Bluetooth';
+		} elseif ( preg_match( '/\bUSB\b/', $u ) ) {
+			$v['conexion'] = 'USB';
+		} elseif ( preg_match( '/\b(3\.5\s?MM|JACK)\b/', $u ) ) {
+			$v['conexion'] = 'con ficha de 3,5 mm';
+		}
+		if ( preg_match( '/\b(\d{3,6})\s?DPI\b/', $u, $m ) ) {
+			$v['dpi'] = $m[1] . ' DPI';
+		}
+		$colors = array( 'BLACK' => 'Negro', 'NEGRO' => 'Negro', 'WHITE' => 'Blanco', 'BLANCO' => 'Blanco', 'PINK' => 'Rosa', 'ROSA' => 'Rosa', 'BLUE' => 'Azul', 'AZUL' => 'Azul', 'RED' => 'Rojo', 'ROJO' => 'Rojo', 'GRAY' => 'Gris', 'GREY' => 'Gris', 'GRIS' => 'Gris', 'SILVER' => 'Plateado', 'PURPLE' => 'Violeta', 'VIOLETA' => 'Violeta' );
+		foreach ( $colors as $k => $name ) {
+			if ( preg_match( '/\b' . $k . '\b/', $u ) ) {
+				$v['color'] = $name;
+				break;
+			}
+		}
+
+		// En una PC armada la "marca" que aparece es la del procesador o la placa: no es la de la PC.
+		if ( 'pc' === $tipo ) {
+			$v['marca'] = '';
+			$brand_pos  = null;
+		}
+
+		// Modelo: lo que queda después de la marca, sin los datos ya extraídos.
+		if ( $brand_pos ) {
+			$rest = trim( substr( $r, $brand_pos[0] + $brand_pos[1] ) );
+			$strip = array(
+				'/(?<![\w.,])\d+(?:[.,]\d+)?\s?(TB|GB|MHZ|HZ|W|DPI)\b/i',
+				'/\b\d{3,5}\s?(MB\/?S|MBPS)\b/i',
+				'/\b\d{2}(?:[.,]\d)?\s?("|\'\'|PULG(?:ADAS)?)/i',
+				'/\b(RTX|GTX|RX)\s?\d{3,4}(\s?(TI|SUPER|XT|XTX|GRE))*\b/i',
+				'/\b80\s?\+?\s?(PLUS)?\s?(WHITE|BRONZE|SILVER|GOLD|PLATINUM|TITANIUM)?\b/i',
+				'/\b(AM[345]|LGA\s?\d{3,4}|MICRO[\s-]?ATX|MINI[\s-]?ITX|E-?ATX|ATX)\b/i',
+				'/\b(D[DR]R[2-5]|NVME|SATA|SSD|HDD|M\.2|A?RGB|IPS|OLED|FULL ?HD|FHD|QHD|UHD|4K|GAMER|GAMING)\b/i',
+				'/\b(BLACK|WHITE|NEGRO|BLANCO|PINK|ROSA|BLUE|AZUL|RED|ROJO|GRAY|GREY|GRIS|SILVER|PURPLE|VIOLETA)\b/i',
+			);
+			$rest = preg_replace( $strip, ' ', $rest );
+			$rest = trim( preg_replace( '/\s+/', ' ', $rest ), " -|,/+" );
+			$words = array_slice( explode( ' ', $rest ), 0, 6 );
+			$v['modelo'] = $rest ? self::nice_title( implode( ' ', $words ) ) : '';
+		}
+
+		return array( 'tipo' => $tipo, 'v' => $v );
+	}
+
+	public static function short( $s, $max ) {
+		if ( mb_strlen( $s ) <= $max ) {
+			return $s;
+		}
+		$cut = mb_substr( $s, 0, $max );
+		$sp  = mb_strrpos( $cut, ' ' );
+		$cut = rtrim( $sp ? mb_substr( $cut, 0, $sp ) : $cut, ' ,-|+' );
+		return rtrim( preg_replace( '/\s+(de|del|con|y|para|\+|-)$/iu', '', $cut ), ' ,-|+' );
+	}
+
+	/** Artículo + nombre del tipo: "una memoria RAM", "unos auriculares". */
+	public static function articulo( $tipo ) {
+		$t = isset( self::TIPOS[ $tipo ] ) ? self::TIPOS[ $tipo ] : self::TIPOS['generico'];
+		switch ( $t[1] ) {
+			case 'f':
+				return 'una ' . $t[0];
+			case 'p':
+				return 'unos ' . $t[0];
+			default:
+				return 'un ' . $t[0];
+		}
+	}
+}
