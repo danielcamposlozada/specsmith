@@ -14,104 +14,116 @@
   <img src=".github/assets/panel.png" width="900" alt="Panel de Specsmith en el administrador de WooCommerce: lista de productos con su tipo detectado y puntajes SEO, GEO y AEO">
 </div>
 
-**Specsmith es un plugin gratuito de WordPress que escribe la descripción, el resumen, los atributos, el título SEO, la meta descripción, el texto alternativo de la imagen y las preguntas frecuentes de cada producto de WooCommerce a partir de su título, con reglas y plantillas en lugar de IA.** No necesita clave de API, no envía datos a ningún lado, no cuesta nada por producto y da el mismo resultado cada vez. Puntúa cada ficha de 0 a 10 en **SEO**, **GEO** (buscadores con IA) y **AEO** (motores de respuesta y fragmentos destacados), para que veas qué falta antes de publicar.
+**Specsmith es un plugin gratuito y de código abierto (MIT) para WordPress que escribe la ficha de cada producto de WooCommerce a partir de su título, con reglas y plantillas en lugar de IA.** Completa la descripción, el resumen, los atributos, el título SEO, la meta descripción, el texto alternativo de las imágenes y las preguntas frecuentes. No necesita clave de API y ningún dato de tu tienda sale de tu sitio.
 
-## ¿Por qué Specsmith?
+Casi todos los catálogos empiezan igual: unos cientos de productos con un título como `SSD M.2 1TB ADATA LEGEND 900 4x4 7000MBPs` y nada más. Sin descripción, sin título SEO, sin texto alternativo. Escribir eso a mano lleva semanas. Un generador con IA es rápido, pero inventa datos y te cobra por cada llamada.
 
-- **Sin IA, sin sorpresas.** Los generadores con IA inventan especificaciones, cambian el tono y cobran por llamada. Specsmith solo usa lo que está en el título y en tus ajustes: nunca inventa una garantía, un precio ni una característica.
-- **Pensado para catálogos de cientos de productos.** Los seleccionás en la lista, elegís *Generar ficha Specsmith* y listo. Cada producto se deshace con un clic.
-- **Escrito para que lo citen.** Cada ficha abre con una respuesta directa de 30 a 65 palabras, usa subtítulos en forma de pregunta, suma una tabla de datos y publica datos estructurados `FAQPage`: el formato que citan los buscadores y las IA.
-- **Seguro por defecto.** *Solo completar lo vacío* nunca toca lo que escribiste. Los atributos existentes no se modifican. Se guarda una copia del estado original, así que *Deshacer* siempre vuelve a él.
+Specsmith toma un tercer camino. Lee el título, deduce qué producto es y escribe la ficha con plantillas que puedes editar. El mismo título con los mismos ajustes da siempre el mismo texto. Lo hice para el catálogo real de una tienda y ahora está abierto para quien lo quiera usar.
 
-## Funciones
+> El texto que escribe está en español neutro, con voseo donde corresponde. El motor no depende del idioma: cada frase vive en una plantilla que puedes reescribir en **Specsmith → Plantillas**.
+
+## Por qué usarlo
+
+- **No inventa nada.** Solo usa lo que está en el título y en tus ajustes, así que no se saca de la manga una garantía, un precio ni una característica.
+- **Aguanta un catálogo entero.** Marca los productos en la lista, elige *Generar ficha Specsmith* y listo. Cualquier producto se puede deshacer con un clic.
+- **Escribe fichas que se pueden citar.** Cada una abre con una respuesta directa de 30 a 65 palabras, usa subtítulos en forma de pregunta, agrega una tabla de datos y publica datos estructurados `FAQPage`. Es el formato que buscadores y asistentes de IA suelen citar.
+- **No pisa tu trabajo.** *Solo completar lo vacío* respeta lo que ya escribiste, los atributos existentes nunca se modifican y se guarda una copia del estado original para que *Deshacer* siempre vuelva a él.
+
+## Qué hace
 
 ### Lee el título
-- Detecta el tipo de producto (memoria RAM, SSD, disco rígido, monitor, fuente, gabinete, placa madre, placa de video, procesador, PC armada, notebook, auriculares, mouse, teclado) por la primera palabra clave que aparece; el resto usa una plantilla genérica.
-- Extrae marca, modelo, capacidad, velocidad, interfaz, tamaño, frecuencia, potencia y más con expresiones regulares.
+- Reconoce el tipo de producto (memoria RAM, SSD, disco rígido, monitor, fuente, gabinete, placa madre, placa de video, procesador, PC armada, notebook, auriculares, mouse, teclado) por la primera palabra clave que encuentra. Todo lo demás usa una plantilla genérica.
+- Extrae marca, modelo, capacidad, velocidad, interfaz, tamaño, frecuencia, potencia y más.
 - Limpia los títulos de proveedor: `SSD M.2 1TB ADATA LEGEND 900 4x4 7000MBPs` pasa a *SSD M.2 1TB ADATA Legend 900 4x4 7000 MB/s*.
 
 ### Escribe la ficha
-- Párrafo de definición, resumen corto, *para quién es*, ventajas, tabla técnica, respuestas de garantía y pago, y cierre con llamada a la acción.
-- Título SEO (máx. 60 caracteres) y meta descripción (máx. 160), texto alternativo de imagen y atributos creados con las especificaciones encontradas.
-- De 3 a 5 preguntas frecuentes por tipo, en texto visible y en JSON-LD `FAQPage`.
+- Un párrafo de definición, un resumen corto, una lista de *para quién es*, beneficios, una tabla técnica, respuestas sobre garantía y pagos, y un cierre con llamada a la acción.
+- El título SEO (hasta 60 caracteres), la meta descripción (hasta 160), el texto alternativo de la imagen y los atributos creados con los datos que encontró.
+- De tres a cinco preguntas frecuentes por tipo de producto, visibles en la página y como JSON-LD `FAQPage`.
 
-### La puntúa para buscadores e IA
-- Listas de control separadas para SEO, GEO y AEO, en el editor del producto y en una columna de la lista.
-- Funciona con **SiteSEO, SEOPress, Yoast SEO y Rank Math**; sin ninguno, Specsmith imprime su propio título y descripción.
+### Puntúa cada producto para buscadores y para IA
+- Listas separadas de SEO, GEO y AEO, que se ven en el editor del producto y en una columna de la lista.
+- Funciona con **SiteSEO, SEOPress, Yoast SEO y Rank Math**. Sin ninguno de ellos, Specsmith imprime su propio título y su propia descripción.
 
-### Queda en tus manos
-- Vista previa de cualquier título en *Probar un título*, sin tocar productos.
-- Plantillas editables por tipo, con `{variables}` y `[[bloques opcionales]]` que desaparecen si falta el dato.
-- Acciones en lote, modos *completar* o *reemplazar* y *Deshacer* por producto.
+### Tú mantienes el control
+- *Probar un título* muestra la ficha de cualquier título sin tocar un producto.
+- Plantillas editables por tipo de producto, con `{variables}` y `[[bloques opcionales]]` que desaparecen si falta el dato.
+- Acciones masivas, modo *completar* o *reemplazar*, y *Deshacer* por producto.
 
 ## Galería
 
-#### Probá cualquier título antes de tocar un producto
-![Probar un título: tipo detectado, datos extraídos, título SEO, meta descripción, resumen y vista previa de la descripción](.github/assets/probar.png)
+#### Prueba cualquier título antes de tocar un producto
+![Pantalla Probar un título: el tipo de producto detectado, los datos extraídos, el título SEO y la meta descripción, el resumen y la vista previa de la descripción completa](.github/assets/probar.png)
 
-#### Lista de control SEO, GEO y AEO dentro del editor del producto
-<img src=".github/assets/metabox.png" width="360" alt="Caja de Specsmith en el editor de producto de WooCommerce con puntaje 9, 10, 10, lista de control y botones Generar, Regenerar y Deshacer">
+#### La lista SEO, GEO y AEO dentro del editor del producto
+<img src=".github/assets/metabox.png" width="360" alt="Caja de Specsmith en el editor de producto de WooCommerce con puntaje 9, 10, 10, una lista de chequeo y los botones Generar, Regenerar y Deshacer">
 
 #### El resultado en la página del producto
-![Página de producto de WooCommerce con la descripción generada, subtítulos en forma de pregunta y tabla técnica](.github/assets/product-page.png)
+![Página de producto de WooCommerce con la descripción generada, subtítulos en forma de pregunta y la tabla de ficha técnica](.github/assets/product-page.png)
 
 #### Plantillas y ajustes editables
-![Pestaña Plantillas con el editor de la plantilla de SSD](.github/assets/templates.png)
-![Pestaña Ajustes con nombre de la tienda, garantía, factura, pagos y retiro](.github/assets/settings.png)
+![Pestaña Plantillas con el editor del tipo de producto SSD](.github/assets/templates.png)
+![Pestaña Ajustes con el nombre de la tienda y los textos de garantía, factura, pagos y retiro](.github/assets/settings.png)
 
 ## Instalación
 
-1. Descargá `specsmith-1.1.0.zip` desde la [última versión](https://github.com/danielcamposlozada/specsmith/releases/latest).
-2. En WordPress andá a **Plugins → Añadir nuevo → Subir plugin**, elegí el zip y activalo.
-3. Abrí **WooCommerce → Specsmith**.
+1. Descarga el zip desde la [última versión](https://github.com/danielcamposlozada/specsmith/releases/latest).
+2. En WordPress ve a **Plugins → Añadir nuevo → Subir plugin**, elige el zip y actívalo.
+3. Abre **WooCommerce → Specsmith**.
 
-## Uso
+## Cómo se usa
 
-1. **Ajustes:** cargá solo datos ciertos (nombre de la tienda, garantía, factura, pagos, retiro). Se publican en cada producto.
-2. **Probar un título:** pegá el título de un producto y revisá la ficha que saldría.
-3. **Panel:** tildá los productos sin descripción, elegí *Solo completar lo vacío* o *Reemplazar* y tocá **Generar**. También sirve la acción en lote de **Productos**.
-4. **Revisión:** abrí un producto y mirá su puntaje SEO, GEO y AEO. Con una imagen destacada con texto alternativo llegás a 10/10/10.
-5. **Deshacer:** el enlace *Deshacer la ficha* del editor devuelve el estado original.
+1. **Ajustes.** Escribe solo datos verdaderos: nombre de la tienda, garantía, factura, pagos y retiro. Terminan en cada producto, así que sé exacto.
+2. **Probar un título.** Pega el título de un producto y lee la ficha que produciría.
+3. **Panel.** Marca los productos sin descripción, elige *Solo completar lo vacío* o *Reemplazar* y pulsa **Generar**. También puedes usar la acción masiva en **Productos**.
+4. **Revisión.** Abre un producto y mira su puntaje SEO, GEO y AEO. Agrega una imagen destacada con texto alternativo y llegas a 10/10/10.
+5. **Deshacer.** El enlace *Deshacer ficha* en el editor del producto devuelve el original.
 
 ## Actualizaciones
 
-Specsmith muestra el aviso habitual de *actualización disponible* en **Plugins** cuando aparece un [release](https://github.com/danielcamposlozada/specsmith/releases) nuevo, y funciona con las actualizaciones automáticas de WordPress. Se apaga en **Specsmith → Ajustes**.
+Cuando aparece una nueva [versión](https://github.com/danielcamposlozada/specsmith/releases), Specsmith muestra el aviso habitual de *actualización disponible* en **Plugins** y funciona con las actualizaciones automáticas de WordPress. Puedes desactivar la comprobación en **Specsmith → Ajustes**.
 
-## Ajustes precargados en muchos sitios
+## Cargar los ajustes en muchos sitios
 
-Las agencias pueden dejar los datos de cada tienda (garantía, factura, pagos, retiro) sin tipearlos sitio por sitio. Se pone un `specsmith-config.json` en `wp-content/`, fuera de la carpeta del plugin para que las actualizaciones no lo toquen:
+Si administras varias tiendas, no tienes que escribir los ajustes en cada una. Pon un `specsmith-config.json` en `wp-content/`, fuera de la carpeta del plugin para que las actualizaciones nunca lo toquen:
 
 ```json
-{ "tienda": "Mi tienda", "garantia_comp": "6 meses", "garantia_pc": "12 meses",
+{ "tienda": "Mi Tienda", "garantia_comp": "6 meses", "garantia_pc": "12 meses",
   "factura": "Hacemos factura A y B", "pagos": "…", "retiro": "…" }
 ```
 
-Lo que se guarda a mano en **Ajustes** tiene prioridad sobre el archivo. También sirve el filtro `specsmith_defaults`.
+Lo que guardes a mano en **Ajustes** tiene prioridad sobre el archivo. También puedes usar el filtro `specsmith_defaults`.
 
 ## Requisitos
 
-WordPress 6.0+, WooCommerce 7.0+ y PHP 7.4+. Sin servicios externos y sin cookies. El único pedido de red es una consulta opcional de actualizaciones a la API pública de GitHub (mirá *Actualizaciones*).
+WordPress 6.0+, WooCommerce 7.0+ y PHP 7.4+. Sin servicios externos y sin cookies. La única conexión de red es una comprobación de actualizaciones opcional contra la API pública de GitHub (mira *Actualizaciones*).
 
 ## Preguntas frecuentes
 
 **¿Specsmith usa IA?**
 No. Es un lector de títulos más un motor de plantillas. El mismo título y los mismos ajustes dan siempre el mismo texto.
 
-**¿Pisa mis descripciones?**
-No en el modo por defecto, que solo completa lo vacío. En modo *Reemplazar* sobrescribe descripción, resumen y campos SEO, y *Deshacer* trae de vuelta tu original.
+**¿Cómo escribo descripciones de productos de WooCommerce en masa sin IA?**
+Instala Specsmith, marca los productos en la lista y elige *Generar ficha Specsmith*. Escribe cada descripción, resumen, título SEO, meta descripción, texto alternativo y preguntas frecuentes a partir del título.
+
+**¿Va a sobrescribir mis descripciones?**
+No por defecto. El modo normal solo completa los campos vacíos. En modo *Reemplazar* sobrescribe la descripción, el resumen y los campos SEO, y *Deshacer* devuelve tu original.
 
 **¿En qué idiomas escribe?**
-Las plantillas incluidas están en español rioplatense. Cada frase es una plantilla editable en **Specsmith → Plantillas**.
+Las plantillas incluidas están en español. Cada frase es una plantilla editable, así que puedes traducirlas en **Specsmith → Plantillas**.
 
-**¿Manda mis datos a algún lado?**
-No sale ningún dato de tu tienda. El único pedido es la consulta de actualizaciones a la API pública de GitHub, cada 12 horas, que podés apagar en **Ajustes**. Los enlaces de las pantallas solo se abren si hacés clic.
+**¿Funciona con constructores de páginas y plugins de caché?**
+Escribe campos estándar de WooCommerce, así que sí. Vacía la caché después de una tanda masiva.
 
-**¿Genera las imágenes?**
-Todavía no. Completa el texto alternativo a partir del título; el manejo de imágenes está en la hoja de ruta.
+**¿Envía mis datos a algún lado?**
+Ningún dato de tu tienda sale de tu sitio. La única conexión es la comprobación de actualizaciones contra la API pública de GitHub, cada 12 horas, y puedes desactivarla en **Ajustes**. Los enlaces de las pantallas del administrador solo se abren si haces clic.
+
+**¿Puede escribir las imágenes de los productos?**
+Todavía no. Pone el texto alternativo de la imagen a partir del título. El manejo de imágenes está en la hoja de ruta.
 
 ## Contribuir
 
-Se aceptan issues y pull requests; mirá [CONTRIBUTING.md](CONTRIBUTING.md). ¿Un título con tipo o dato mal detectado? [Abrí un issue](https://github.com/danielcamposlozada/specsmith/issues/new/choose) con el título y el resultado.
+Se aceptan issues y pull requests; mira [CONTRIBUTING.md](CONTRIBUTING.md). ¿Un título con el tipo o un dato mal detectado? [Abre un issue](https://github.com/danielcamposlozada/specsmith/issues/new/choose) con el título y el resultado.
 
 ## Créditos
 
