@@ -2,6 +2,15 @@
 
 All notable changes to Specsmith. Format based on [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer](https://semver.org/).
 
+## [1.2.0] - 2026-12-16
+
+### Added
+- Automatic updates from the public GitHub releases (works with WordPress auto-updates; can be turned off in Settings).
+- Site presets: `wp-content/specsmith-config.json` pre-loads the store settings and survives updates. Hand-saved settings take priority. New `specsmith_defaults` filter.
+
+### Changed
+- Privacy text: the only network request is the optional update check against the GitHub API.
+
 ## [1.1.0] - 2026-12-16
 
 ### Added

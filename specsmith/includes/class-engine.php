@@ -13,8 +13,29 @@ class Specsmith_Engine {
 	const OPT = 'specsmith_opt';
 	const TPL = 'specsmith_tpl';
 
+	/** Ajustes iniciales de un sitio: wp-content/specsmith-config.json (fuera del plugin, no lo pisan las actualizaciones). */
+	public static function preset() {
+		static $cache = null;
+		if ( null !== $cache ) {
+			return $cache;
+		}
+		$cache = array();
+		$file  = WP_CONTENT_DIR . '/specsmith-config.json';
+		if ( is_readable( $file ) ) {
+			$data = json_decode( (string) file_get_contents( $file ), true ); // Archivo local del propio sitio.
+			if ( is_array( $data ) ) {
+				foreach ( array( 'tienda', 'garantia_comp', 'garantia_pc', 'garantia_nb', 'factura', 'pagos', 'retiro', 'cta', 'seo_plugin', 'marcas_extra' ) as $k ) {
+					if ( isset( $data[ $k ] ) && is_scalar( $data[ $k ] ) ) {
+						$cache[ $k ] = sanitize_textarea_field( (string) $data[ $k ] );
+					}
+				}
+			}
+		}
+		return $cache;
+	}
+
 	public static function defaults() {
-		return array(
+		$d = array(
 			'tienda'         => wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ),
 			'garantia_comp'  => '',
 			'garantia_pc'    => '',
@@ -26,7 +47,9 @@ class Specsmith_Engine {
 			'seo_plugin'     => 'auto',
 			'faq_schema'     => 1,
 			'marcas_extra'   => '',
+			'check_updates'  => 1,
 		);
+		return apply_filters( 'specsmith_defaults', array_merge( $d, self::preset() ) );
 	}
 
 	public static function opt( $key = null ) {

@@ -73,9 +73,24 @@
 4. **Revisión:** abrí un producto y mirá su puntaje SEO, GEO y AEO. Con una imagen destacada con texto alternativo llegás a 10/10/10.
 5. **Deshacer:** el enlace *Deshacer la ficha* del editor devuelve el estado original.
 
+## Actualizaciones
+
+Specsmith muestra el aviso habitual de *actualización disponible* en **Plugins** cuando aparece un [release](https://github.com/danielcamposlozada/specsmith/releases) nuevo, y funciona con las actualizaciones automáticas de WordPress. Se apaga en **Specsmith → Ajustes**.
+
+## Ajustes precargados en muchos sitios
+
+Las agencias pueden dejar los datos de cada tienda (garantía, factura, pagos, retiro) sin tipearlos sitio por sitio. Se pone un `specsmith-config.json` en `wp-content/`, fuera de la carpeta del plugin para que las actualizaciones no lo toquen:
+
+```json
+{ "tienda": "Mi tienda", "garantia_comp": "6 meses", "garantia_pc": "12 meses",
+  "factura": "Hacemos factura A y B", "pagos": "…", "retiro": "…" }
+```
+
+Lo que se guarda a mano en **Ajustes** tiene prioridad sobre el archivo. También sirve el filtro `specsmith_defaults`.
+
 ## Requisitos
 
-WordPress 6.0+, WooCommerce 7.0+ y PHP 7.4+. Sin servicios externos, sin cookies, sin pedidos de red.
+WordPress 6.0+, WooCommerce 7.0+ y PHP 7.4+. Sin servicios externos y sin cookies. El único pedido de red es una consulta opcional de actualizaciones a la API pública de GitHub (mirá *Actualizaciones*).
 
 ## Preguntas frecuentes
 
@@ -89,7 +104,7 @@ No en el modo por defecto, que solo completa lo vacío. En modo *Reemplazar* sob
 Las plantillas incluidas están en español rioplatense. Cada frase es una plantilla editable en **Specsmith → Plantillas**.
 
 **¿Manda mis datos a algún lado?**
-No. Los enlaces de las pantallas solo se abren si hacés clic.
+No sale ningún dato de tu tienda. El único pedido es la consulta de actualizaciones a la API pública de GitHub, cada 12 horas, que podés apagar en **Ajustes**. Los enlaces de las pantallas solo se abren si hacés clic.
 
 **¿Genera las imágenes?**
 Todavía no. Completa el texto alternativo a partir del título; el manejo de imágenes está en la hoja de ruta.

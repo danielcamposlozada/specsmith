@@ -175,7 +175,7 @@ class Specsmith_Admin {
 		$old = Specsmith_Engine::defaults();
 		$new = array();
 		foreach ( $old as $k => $def ) {
-			if ( 'faq_schema' === $k ) {
+			if ( 'faq_schema' === $k || 'check_updates' === $k ) {
 				$new[ $k ] = empty( $in[ $k ] ) ? 0 : 1;
 			} elseif ( 'marcas_extra' === $k ) {
 				$new[ $k ] = sanitize_textarea_field( isset( $in[ $k ] ) ? $in[ $k ] : '' );
@@ -405,6 +405,9 @@ class Specsmith_Admin {
 			}
 			echo '</td></tr>';
 		};
+		if ( Specsmith_Engine::preset() ) {
+			echo '<div class="ssm-card"><p><b>Este sitio trae ajustes iniciales</b> desde <code>wp-content/specsmith-config.json</code>. Lo que guardes acá tiene prioridad sobre ese archivo.</p></div>';
+		}
 		echo '<div class="ssm-card"><h2>Ajustes</h2><p>Estos datos entran en las plantillas. Cargá solo cosas ciertas: aparecen publicadas en cada producto.</p><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		wp_nonce_field( 'specsmith_opt' );
 		echo '<input type="hidden" name="action" value="specsmith_save_opt"><table class="form-table">';
@@ -422,6 +425,7 @@ class Specsmith_Admin {
 		}
 		echo '</select><p class="description">Dónde se guardan el título y la descripción SEO. Probá con un producto antes de generar en lote y confirmá que se vean en el plugin de SEO.</p></td></tr>';
 		echo '<tr><th>Preguntas frecuentes</th><td><label><input type="checkbox" name="o[faq_schema]" value="1"' . checked( (int) $o['faq_schema'], 1, false ) . '> Publicar datos estructurados de preguntas (FAQPage)</label></td></tr>';
+		echo '<tr><th>Actualizaciones</th><td><label><input type="checkbox" name="o[check_updates]" value="1"' . checked( (int) $o['check_updates'], 1, false ) . '> Avisar cuando haya una versión nueva en GitHub</label><p class="description">Consulta a GitHub cada 12 horas si hay un release nuevo. No envía datos de tu tienda.</p></td></tr>';
 		$f( 'marcas_extra', 'Marcas extra', 'Una por línea o separadas por coma. Se suman a las que el plugin ya conoce.', true );
 		echo '</table><p><button class="button button-primary">Guardar ajustes</button></p></form></div>';
 	}
@@ -437,6 +441,6 @@ class Specsmith_Admin {
 		echo '<div class="ssm-card"><h2>Dónde nació</h2><div class="ssm-agency"><a class="logo" href="' . esc_url( self::link( 'https://abrandados.com', 'acerca' ) ) . '" target="_blank" rel="noopener" aria-label="Abrandados, Brand Growth Company">' . self::svg( 'abrandados-logo.svg' ) . '</a>';
 		echo '<p>Specsmith nació de un trabajo real en <a href="' . esc_url( self::link( 'https://abrandados.com', 'acerca' ) ) . '" target="_blank" rel="noopener"><b>Abrandados | Brand Growth Company</b></a>, la agencia que lo usa con sus tiendas WooCommerce. <i>Creamos marcas que se instalan y crecen.</i></p></div></div></div>';
 
-		echo '<div class="ssm-card"><h2>Privacidad</h2><p>Specsmith no envía datos a ningún servicio externo y no usa cookies. Los enlaces de esta pantalla solo se abren si hacés clic. Todo el trabajo ocurre dentro de tu WordPress.</p></div>';
+		echo '<div class="ssm-card"><h2>Privacidad</h2><p>Specsmith no envía datos de tu tienda a ningún servicio y no usa cookies. Lo único que consulta es la API pública de GitHub, cada 12 horas, para avisarte si hay una versión nueva (podés apagarlo en Ajustes). Los enlaces de esta pantalla solo se abren si hacés clic. Todo el trabajo ocurre dentro de tu WordPress.</p></div>';
 	}
 }

@@ -3,7 +3,7 @@
  * Plugin Name: Specsmith
  * Plugin URI: https://noamdan.com/specsmith
  * Description: Fichas de producto para WooCommerce por reglas, sin IA: descripción, atributos, SEO, GEO y AEO a partir del título. Rule-based product sheets, no AI. Diseñado y desarrollado por Daniel Campos Lozada (Noamdan); nació en Abrandados.
- * Version: 1.1.0
+ * Version: 1.2.0
  * Author: Daniel Campos Lozada (Noamdan)
  * Author URI: https://noamdan.com
  * Text Domain: specsmith
@@ -18,10 +18,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SPECSMITH_VERSION', '1.1.0' );
+define( 'SPECSMITH_VERSION', '1.2.0' );
 define( 'SPECSMITH_URL', plugin_dir_url( __FILE__ ) );
 define( 'SPECSMITH_REPO', 'https://github.com/danielcamposlozada/specsmith' );
 define( 'SPECSMITH_DIR', plugin_dir_path( __FILE__ ) );
+define( 'SPECSMITH_FILE', __FILE__ );
 
 require_once SPECSMITH_DIR . 'includes/class-parser.php';
 require_once SPECSMITH_DIR . 'includes/class-defaults.php';
@@ -30,10 +31,12 @@ require_once SPECSMITH_DIR . 'includes/class-scorer.php';
 require_once SPECSMITH_DIR . 'includes/class-apply.php';
 require_once SPECSMITH_DIR . 'includes/class-output.php';
 require_once SPECSMITH_DIR . 'includes/class-admin.php';
+require_once SPECSMITH_DIR . 'includes/class-updater.php';
 
 add_action(
 	'plugins_loaded',
 	function () {
+		Specsmith_Updater::init();
 		if ( ! class_exists( 'WooCommerce' ) ) {
 			add_action(
 				'admin_notices',

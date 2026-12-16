@@ -75,9 +75,24 @@
 4. **Review:** open a product and check its SEO, GEO and AEO score. Add a featured image with alt text and you reach 10/10/10.
 5. **Undo:** the *Undo sheet* link in the product editor restores the original state.
 
+## Updates
+
+Specsmith shows the usual *update available* notice in **Plugins** when a new [release](https://github.com/danielcamposlozada/specsmith/releases) appears, and works with WordPress automatic updates. Turn the check off in **Specsmith → Settings**.
+
+## Pre-loading settings on many sites
+
+Agencies can ship the store settings (warranty, invoice, payment, pickup) without typing them on each site. Put a `specsmith-config.json` in `wp-content/`, outside the plugin folder so updates never touch it:
+
+```json
+{ "tienda": "My Store", "garantia_comp": "6 meses", "garantia_pc": "12 meses",
+  "factura": "Hacemos factura A y B", "pagos": "…", "retiro": "…" }
+```
+
+Anything saved by hand in **Settings** wins over the file. You can also use the `specsmith_defaults` filter.
+
 ## Requirements
 
-WordPress 6.0+, WooCommerce 7.0+ and PHP 7.4+. No external services, no cookies, no network requests.
+WordPress 6.0+, WooCommerce 7.0+ and PHP 7.4+. No external services and no cookies. The only network request is an optional update check against the public GitHub API (see *Updates*).
 
 ## FAQ
 
@@ -94,7 +109,7 @@ The bundled templates are in Spanish. Every phrase is an editable template, so y
 It writes standard WooCommerce fields, so yes. Clear your cache after a bulk run.
 
 **Does it send my data anywhere?**
-No. Links in the admin screens only open if you click them.
+No data from your store leaves your site. The only request is the update check to the public GitHub API, every 12 hours, which you can turn off in **Settings**. Links in the admin screens only open if you click them.
 
 **Can it write the product images?**
 Not yet. It sets image alt text from the title; image handling is on the roadmap.
