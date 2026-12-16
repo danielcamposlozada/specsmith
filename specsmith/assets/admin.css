@@ -1,0 +1,75 @@
+/* Specsmith · estilos del panel. Identidad tomada de noamdan.com: concreto, monolito negro, azul cobalto, Heebo e IBM Plex Mono. */
+@font-face{font-family:"Heebo";src:url("fonts/heebo-latin-wght.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url("fonts/plex-mono-500.woff2") format("woff2");font-weight:500;font-display:swap}
+
+.ssm-wrap{--bg:#dcdcd7;--panel:#ecece8;--ink:#000;--mute:#3f3f3a;--cobalt:#1f3fe0;--hair:rgba(0,0,0,.16);--ok:#0b6b2e;--warn:#7a4d00;--err:#b3261e;
+  font-family:"Heebo",system-ui,sans-serif;color:var(--ink);max-width:1180px}
+.ssm-wrap *{box-sizing:border-box}
+
+/* Cabecera: monolito negro con la marca y la firma */
+.ssm-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 28px;background:#000;color:var(--panel);padding:20px 26px;margin:14px 0 0}
+.ssm-brand{display:flex;align-items:center;gap:14px}
+.ssm-brand svg{width:44px;height:44px;flex:none}
+.ssm-brand h1{margin:0;padding:0;font:800 30px/1 "Heebo",sans-serif;letter-spacing:-.01em;color:var(--panel)}
+.ssm-brand small{display:block;margin-top:6px;font:500 12px/1 "IBM Plex Mono",monospace;color:#a9a9a3;letter-spacing:.02em}
+.ssm-by{display:flex;align-items:center;gap:10px;font:500 12px/1 "IBM Plex Mono",monospace;color:#a9a9a3}
+.ssm-by a{display:inline-flex;align-items:center;color:var(--panel);text-decoration:none}
+.ssm-by a:hover,.ssm-by a:focus-visible{color:#fff}
+.ssm-by .nd{width:58px;height:auto}
+.ssm-by .sep{opacity:.4}
+
+/* Pestañas */
+.ssm-tabs{display:flex;flex-wrap:wrap;gap:0;background:var(--panel);border-bottom:3px solid #000;margin:0 0 18px}
+.ssm-tabs a{padding:12px 20px;font:600 14px/1 "Heebo",sans-serif;color:var(--mute);text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-3px}
+.ssm-tabs a:hover{color:#000}
+.ssm-tabs a.on{color:#000;border-bottom-color:var(--cobalt)}
+.ssm-tabs a:focus-visible,.ssm-wrap a:focus-visible{outline:2px solid var(--cobalt);outline-offset:2px}
+
+/* Tarjetas, estadísticas, cuadrículas */
+.ssm-card{background:var(--panel);border-top:3px solid #000;padding:16px 22px 20px;margin:0 0 18px}
+.ssm-card h2{margin:0 0 10px;font:700 20px/1.2 "Heebo",sans-serif}
+.ssm-card p,.ssm-card li{font-size:14px;line-height:1.55;color:#111}
+.ssm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:0 0 18px}
+.ssm-stat{background:var(--panel);border-top:3px solid #000;padding:12px 16px;font-size:13px;color:var(--mute)}
+.ssm-stat b{display:block;font:700 32px/1.1 "Heebo",sans-serif;color:#000}
+.ssm-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}
+
+/* Puntajes SEO · GEO · AEO */
+.ssm-b{display:inline-block;min-width:24px;padding:2px 7px;color:#fff;font:500 12px/1.3 "IBM Plex Mono",monospace;text-align:center;margin-right:4px}
+.ssm-b.ok{background:#0b6b2e}.ssm-b.mid{background:#7a4d00}.ssm-b.low{background:#b3261e}
+
+/* Botones y campos */
+.ssm-wrap .button-primary{background:var(--cobalt);border-color:var(--cobalt);border-radius:0;text-shadow:none;box-shadow:none}
+.ssm-wrap .button-primary:hover,.ssm-wrap .button-primary:focus{background:#162fb5;border-color:#162fb5}
+.ssm-wrap .button{border-radius:0}
+.ssm-wrap table.widefat{border:0;border-top:3px solid #000;border-radius:0;box-shadow:none}
+.ssm-wrap table.widefat thead th,.ssm-wrap table.widefat thead td{font-weight:700}
+.ssm-mono{font-family:"IBM Plex Mono",Menlo,monospace;font-size:12px}
+.ssm-prev{background:#fff;border:1px solid var(--hair);padding:12px 20px}
+.ssm-prev ul{list-style:disc;margin:0 0 1em 22px}.ssm-prev h2,.ssm-prev h3{margin:1em 0 .4em;font-family:"Heebo",sans-serif}.ssm-prev table{border-collapse:collapse;width:100%}.ssm-prev th,.ssm-prev td{border-bottom:1px solid var(--hair);padding:6px 8px;text-align:left}
+.ssm-checks{list-style:none;margin:0;padding:0}.ssm-checks li{margin:3px 0}
+.ssm-checks .y::before{content:"✔ ";color:#0b6b2e}.ssm-checks .n::before{content:"✖ ";color:#b3261e}
+
+/* Acerca de */
+.ssm-about .lead{font:600 17px/1.5 "Heebo",sans-serif;max-width:720px}
+.ssm-links{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 0;padding:0;list-style:none}
+.ssm-links a{display:inline-block;padding:9px 16px;border:2px solid #000;color:#000;text-decoration:none;font:600 13px/1 "Heebo",sans-serif;background:transparent}
+.ssm-links a:hover,.ssm-links a:focus-visible{background:#000;color:var(--panel)}
+.ssm-links a.pri{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+.ssm-links a.pri:hover{background:#162fb5;border-color:#162fb5}
+.ssm-agency{display:flex;flex-wrap:wrap;align-items:center;gap:18px 28px}
+.ssm-agency a.logo{display:block;color:#000;width:230px;max-width:100%}
+.ssm-agency a.logo svg{width:100%;height:auto;display:block}
+.ssm-agency p{flex:1 1 280px;margin:0}
+.ssm-me{display:flex;flex-wrap:wrap;align-items:center;gap:18px 28px}
+.ssm-me a.logo{display:block;color:#000;width:130px}
+.ssm-me a.logo svg{width:100%;height:auto;display:block}
+.ssm-me p{flex:1 1 280px;margin:0}
+
+/* Pie con créditos */
+.ssm-foot{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:26px 0 8px;padding-top:14px;border-top:1px solid var(--hair);font:500 12px/1.4 "IBM Plex Mono",monospace;color:var(--mute)}
+.ssm-foot a{color:inherit;text-decoration:underline;text-underline-offset:2px}.ssm-foot a:hover{color:#000}
+
+/* Caja dentro de la edición del producto */
+.ssm-box-foot{margin:12px 0 0;padding-top:8px;border-top:1px solid rgba(0,0,0,.16);font-size:11px;color:#646970}
+.ssm-box-foot a{color:inherit}

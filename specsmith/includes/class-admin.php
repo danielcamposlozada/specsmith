@@ -24,7 +24,7 @@ class Specsmith_Admin {
 		add_action( 'manage_product_posts_custom_column', array( __CLASS__, 'column' ), 10, 2 );
 		add_action( 'add_meta_boxes', array( __CLASS__, 'metabox' ) );
 		add_action( 'admin_notices', array( __CLASS__, 'notices' ) );
-		add_action( 'admin_head', array( __CLASS__, 'css' ) );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
 	}
 
 	/* ---------- menú ---------- */
@@ -39,18 +39,33 @@ class Specsmith_Admin {
 
 	/* ---------- estilos y avisos ---------- */
 
-	public static function css() {
-		echo '<style>
-.ssm-b{display:inline-block;min-width:22px;padding:1px 6px;border-radius:10px;color:#fff;font-weight:600;font-size:11px;text-align:center;margin-right:3px}
-.ssm-b.ok{background:#16A34A}.ssm-b.mid{background:#D97706}.ssm-b.low{background:#DC2626}
-.ssm-card{background:#fff;border:1px solid #dcdcde;border-radius:6px;padding:14px 18px;margin:14px 0;max-width:1100px}
-.ssm-card h2{margin-top:0}.ssm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;max-width:1100px}
-.ssm-stat{background:#fff;border:1px solid #dcdcde;border-radius:6px;padding:12px 16px}.ssm-stat b{display:block;font-size:24px}
-.ssm-checks li{margin:2px 0}.ssm-checks .y::before{content:"✔ ";color:#16A34A}.ssm-checks .n::before{content:"✖ ";color:#DC2626}
-.ssm-prev{background:#f6f7f7;border:1px solid #dcdcde;border-radius:4px;padding:10px 16px}
-.ssm-prev table{border-collapse:collapse;width:100%}.ssm-prev th,.ssm-prev td{border-bottom:1px solid #dcdcde;padding:5px 8px;text-align:left}
-.ssm-mono{font-family:Menlo,monospace;font-size:12px}
-</style>';
+	public static function assets() {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( $screen && in_array( $screen->id, array( 'woocommerce_page_' . self::SLUG, 'edit-product', 'product' ), true ) ) {
+			wp_enqueue_style( 'specsmith-admin', SPECSMITH_URL . 'assets/admin.css', array(), SPECSMITH_VERSION );
+		}
+	}
+
+	/** Enlace a los sitios del autor con etiquetas UTM, para saber de dónde viene la visita. */
+	public static function link( $url, $campaign ) {
+		return add_query_arg(
+			array(
+				'utm_source'   => 'specsmith',
+				'utm_medium'   => 'plugin',
+				'utm_campaign' => $campaign,
+			),
+			$url
+		);
+	}
+
+	/** SVG del plugin, en línea, para que tome el color del texto. */
+	public static function svg( $file ) {
+		$path = SPECSMITH_DIR . 'assets/img/' . $file;
+		return is_readable( $path ) ? file_get_contents( $path ) : ''; // Archivo propio del plugin.
+	}
+
+	private static function foot() {
+		echo '<div class="ssm-foot"><span>Specsmith v' . esc_html( SPECSMITH_VERSION ) . '</span><span>·</span><span>por <a href="' . esc_url( self::link( 'https://noamdan.com', 'pie' ) ) . '" target="_blank" rel="noopener">Noamdan</a></span><span>·</span><span>nació en <a href="' . esc_url( self::link( 'https://abrandados.com', 'pie' ) ) . '" target="_blank" rel="noopener">Abrandados</a></span><span>·</span><a href="' . esc_url( SPECSMITH_REPO ) . '" target="_blank" rel="noopener">GitHub</a><span>·</span><span>Licencia MIT</span></div>';
 	}
 
 	public static function notices() {
@@ -222,6 +237,7 @@ class Specsmith_Admin {
 			echo '<p><a class="button-link-delete" href="' . esc_url( $link( 'undo' ) ) . '">Deshacer la ficha (vuelve al estado original)</a></p>';
 		}
 		echo '<p class="description">Si guardás cambios a mano después de generar, volvé a revisar el puntaje.</p>';
+		echo '<p class="ssm-box-foot">Specsmith por <a href="' . esc_url( self::link( 'https://noamdan.com/specsmith', 'metabox' ) ) . '" target="_blank" rel="noopener">Noamdan</a> · <a href="' . esc_url( self::url( array( 'tab' => 'acerca' ) ) ) . '">Acerca de</a></p>';
 	}
 
 	/* ---------- páginas ---------- */
@@ -231,12 +247,14 @@ class Specsmith_Admin {
 			wp_die( 'Sin permiso.' );
 		}
 		$tab  = isset( $_GET['tab'] ) ? sanitize_key( $_GET['tab'] ) : 'panel';
-		$tabs = array( 'panel' => 'Panel', 'probar' => 'Probar un título', 'plantillas' => 'Plantillas', 'ajustes' => 'Ajustes' );
-		echo '<div class="wrap"><h1>Specsmith <small style="font-weight:400;font-size:13px">v' . esc_html( SPECSMITH_VERSION ) . ' · por reglas, sin IA</small></h1><h2 class="nav-tab-wrapper">';
+		$tabs = array( 'panel' => 'Panel', 'probar' => 'Probar un título', 'plantillas' => 'Plantillas', 'ajustes' => 'Ajustes', 'acerca' => 'Acerca de' );
+		echo '<div class="wrap ssm-wrap"><header class="ssm-head"><div class="ssm-brand">' . self::svg( 'specsmith-icon.svg' ) . '<div><h1>Specsmith</h1><small>v' . esc_html( SPECSMITH_VERSION ) . ' · fichas por reglas, sin IA</small></div></div>';
+		echo '<div class="ssm-by"><span>por</span><a class="nd" href="' . esc_url( self::link( 'https://noamdan.com', 'cabecera' ) ) . '" target="_blank" rel="noopener" aria-label="Noamdan, Daniel Campos Lozada">' . self::svg( 'noamdan-logo.svg' ) . '</a></div></header>';
+		echo '<nav class="ssm-tabs" aria-label="Secciones de Specsmith">';
 		foreach ( $tabs as $k => $label ) {
-			echo '<a class="nav-tab' . ( $tab === $k ? ' nav-tab-active' : '' ) . '" href="' . esc_url( self::url( array( 'tab' => $k ) ) ) . '">' . esc_html( $label ) . '</a>';
+			echo '<a class="' . ( $tab === $k ? 'on' : '' ) . '" href="' . esc_url( self::url( array( 'tab' => $k ) ) ) . '"' . ( $tab === $k ? ' aria-current="page"' : '' ) . '>' . esc_html( $label ) . '</a>';
 		}
-		echo '</h2>';
+		echo '</nav><hr class="wp-header-end" style="display:none">';
 		switch ( $tab ) {
 			case 'probar':
 				self::tab_probar();
@@ -247,9 +265,13 @@ class Specsmith_Admin {
 			case 'ajustes':
 				self::tab_ajustes();
 				break;
+			case 'acerca':
+				self::tab_acerca();
+				break;
 			default:
 				self::tab_panel();
 		}
+		self::foot();
 		echo '</div>';
 	}
 
@@ -333,7 +355,7 @@ class Specsmith_Admin {
 		echo '<p><strong>Datos extraídos:</strong> ';
 		$bits = array();
 		foreach ( $f['v'] as $k => $val ) {
-			if ( '' !== $val && ! in_array( $k, array( 'tienda', 'garantia', 'factura', 'pagos', 'retiro', 'cta', 'tipo', 'tipo_cap', 'un_tipo', 'sku', 'titulo_h' ), true ) ) {
+			if ( '' !== $val && ! in_array( $k, array( 'tienda', 'garantia', 'factura', 'pagos', 'retiro', 'cta', 'tipo', 'tipo_cap', 'un_tipo', 'sku', 'titulo_h', 'titulo', 'es', 'tiene', 'el_tipo', 'el_nombre', 'conexion_p' ), true ) ) {
 				$bits[] = '<code>' . esc_html( $k ) . '</code> = ' . esc_html( $val );
 			}
 		}
@@ -402,5 +424,19 @@ class Specsmith_Admin {
 		echo '<tr><th>Preguntas frecuentes</th><td><label><input type="checkbox" name="o[faq_schema]" value="1"' . checked( (int) $o['faq_schema'], 1, false ) . '> Publicar datos estructurados de preguntas (FAQPage)</label></td></tr>';
 		$f( 'marcas_extra', 'Marcas extra', 'Una por línea o separadas por coma. Se suman a las que el plugin ya conoce.', true );
 		echo '</table><p><button class="button button-primary">Guardar ajustes</button></p></form></div>';
+	}
+
+	private static function tab_acerca() {
+		echo '<div class="ssm-card ssm-about"><h2>Acerca de Specsmith</h2>';
+		echo '<p class="lead">Specsmith escribe la ficha de cada producto de WooCommerce por reglas y plantillas: sin IA, sin claves de API y sin costo por uso. Es gratis y de código abierto.</p>';
+		echo '<ul class="ssm-links"><li><a class="pri" href="' . esc_url( self::link( 'https://noamdan.com/specsmith', 'acerca' ) ) . '" target="_blank" rel="noopener">Página del plugin ↗</a></li><li><a href="' . esc_url( SPECSMITH_REPO ) . '" target="_blank" rel="noopener">Código en GitHub ↗</a></li><li><a href="' . esc_url( SPECSMITH_REPO . '/issues' ) . '" target="_blank" rel="noopener">Reportar un problema ↗</a></li></ul></div>';
+
+		echo '<div class="ssm-cols"><div class="ssm-card"><h2>Quién lo hizo</h2><div class="ssm-me"><a class="logo" href="' . esc_url( self::link( 'https://noamdan.com', 'acerca' ) ) . '" target="_blank" rel="noopener" aria-label="Noamdan">' . self::svg( 'noamdan-logo.svg' ) . '</a>';
+		echo '<p>Lo diseñé y lo desarrollé yo, <b>Daniel Campos Lozada</b>, director creativo en Buenos Aires, dentro del <a href="' . esc_url( self::link( 'https://noamdan.com/laboratorio', 'acerca' ) ) . '" target="_blank" rel="noopener">Laboratorio de Noamdan</a>. Todo lo que hago está en <a href="' . esc_url( self::link( 'https://noamdan.com', 'acerca' ) ) . '" target="_blank" rel="noopener">noamdan.com</a>.</p></div></div>';
+
+		echo '<div class="ssm-card"><h2>Dónde nació</h2><div class="ssm-agency"><a class="logo" href="' . esc_url( self::link( 'https://abrandados.com', 'acerca' ) ) . '" target="_blank" rel="noopener" aria-label="Abrandados, Brand Growth Company">' . self::svg( 'abrandados-logo.svg' ) . '</a>';
+		echo '<p>Specsmith nació de un trabajo real en <a href="' . esc_url( self::link( 'https://abrandados.com', 'acerca' ) ) . '" target="_blank" rel="noopener"><b>Abrandados | Brand Growth Company</b></a>, la agencia que lo usa con sus tiendas WooCommerce. <i>Creamos marcas que se instalan y crecen.</i></p></div></div></div>';
+
+		echo '<div class="ssm-card"><h2>Privacidad</h2><p>Specsmith no envía datos a ningún servicio externo y no usa cookies. Los enlaces de esta pantalla solo se abren si hacés clic. Todo el trabajo ocurre dentro de tu WordPress.</p></div>';
 	}
 }

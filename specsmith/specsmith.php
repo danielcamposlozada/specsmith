@@ -1,9 +1,11 @@
 <?php
 /**
  * Plugin Name: Specsmith
- * Description: Rule-based product sheets for WooCommerce: description, attributes, SEO/GEO/AEO meta and FAQ from the product title. No AI, no API keys, no usage costs. Genera la ficha de cada producto por reglas y plantillas.
- * Version: 1.0.0
- * Author: Specsmith contributors
+ * Plugin URI: https://noamdan.com/specsmith
+ * Description: Fichas de producto para WooCommerce por reglas, sin IA: descripción, atributos, SEO, GEO y AEO a partir del título. Rule-based product sheets, no AI. Diseñado y desarrollado por Daniel Campos Lozada (Noamdan); nació en Abrandados.
+ * Version: 1.1.0
+ * Author: Daniel Campos Lozada (Noamdan)
+ * Author URI: https://noamdan.com
  * Text Domain: specsmith
  * License: MIT
  * License URI: https://opensource.org/licenses/MIT
@@ -16,7 +18,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SPECSMITH_VERSION', '1.0.0' );
+define( 'SPECSMITH_VERSION', '1.1.0' );
+define( 'SPECSMITH_URL', plugin_dir_url( __FILE__ ) );
+define( 'SPECSMITH_REPO', 'https://github.com/danielcamposlozada/specsmith' );
 define( 'SPECSMITH_DIR', plugin_dir_path( __FILE__ ) );
 
 require_once SPECSMITH_DIR . 'includes/class-parser.php';
@@ -44,4 +48,26 @@ add_action(
 			Specsmith_Admin::init();
 		}
 	}
+);
+
+// Accesos en la lista de plugins: ajustes, acerca de y los sitios del autor y de la agencia.
+add_filter(
+	'plugin_action_links_' . plugin_basename( __FILE__ ),
+	function ( $links ) {
+		array_unshift( $links, '<a href="' . esc_url( admin_url( 'admin.php?page=specsmith' ) ) . '">Panel</a>' );
+		return $links;
+	}
+);
+add_filter(
+	'plugin_row_meta',
+	function ( $meta, $file ) {
+		if ( plugin_basename( __FILE__ ) === $file ) {
+			$meta[] = '<a href="https://noamdan.com/specsmith?utm_source=specsmith&utm_medium=plugin&utm_campaign=plugins" target="_blank" rel="noopener">Página del plugin</a>';
+			$meta[] = '<a href="' . esc_url( SPECSMITH_REPO ) . '" target="_blank" rel="noopener">GitHub</a>';
+			$meta[] = '<a href="https://abrandados.com?utm_source=specsmith&utm_medium=plugin&utm_campaign=plugins" target="_blank" rel="noopener">Abrandados</a>';
+		}
+		return $meta;
+	},
+	10,
+	2
 );
