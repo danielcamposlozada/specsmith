@@ -32,7 +32,7 @@ Specsmith toma un tercer camino. Lee el título, deduce qué producto es y escri
 ## Qué hace
 
 ### Lee el título
-- Reconoce el tipo de producto (memoria RAM, SSD, disco rígido, monitor, fuente, gabinete, placa madre, placa de video, procesador, PC armada, notebook, auriculares, mouse, teclado) por la primera palabra clave que encuentra. Todo lo demás usa una plantilla genérica.
+- Reconoce el tipo de producto (memoria RAM, SSD, disco rígido, pendrive o microSD, monitor, fuente, gabinete, placa madre, placa de video, procesador, PC armada, notebook, auriculares, mouse, mousepad, teclado, cooler o ventilador, webcam, micrófono, joystick, router, impresora) por la primera palabra clave que encuentra. Los cables, adaptadores, productos de limpieza y servicios («armado y configuración de PC») se reconocen como accesorios y no reciben ficha. Todo lo demás usa una plantilla genérica.
 - Extrae marca, modelo, capacidad, velocidad, interfaz, tamaño, frecuencia, potencia y más.
 - Conoce 190 marcas de hardware, periféricos, impresión, redes y cámaras (con alias como WD → Western Digital) y reconoce líneas como MasterLiquid o SkyHawk. Podés sumar las tuyas en Ajustes.
 - Encuentra productos rápido: pestañas Sin descripción, Sin ficha y Con ficha, y búsqueda por nombre o SKU, categoría, tipo detectado, estado e imagen, con columna de precio y orden por precio. Genera la ficha de todo lo que devuelve un filtro, no solo de la página que ves.

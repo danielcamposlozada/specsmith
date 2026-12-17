@@ -153,7 +153,8 @@ class Specsmith_Admin {
 		} else {
 			$r = Specsmith_Apply::apply( $id, 'over' === $mode );
 			if ( false === $r ) {
-				self::flash( 'No se pudo generar la ficha.' );
+				$pr = wc_get_product( $id );
+				self::flash( $pr && 'excluir' === Specsmith_Parser::parse( $pr->get_name() )['tipo'] ? 'Este producto parece un accesorio, un repuesto o un servicio: Specsmith no le genera ficha.' : 'No se pudo generar la ficha.' );
 			} else {
 				self::flash( $r ? 'Ficha generada: ' . esc_html( implode( ', ', $r ) ) . '.' : 'No había nada para completar: todo ya estaba cargado.' );
 			}
@@ -581,6 +582,9 @@ class Specsmith_Admin {
 			$s      = Specsmith_Scorer::score( $p );
 			$img    = $p->get_image_id() ? wp_get_attachment_image( $p->get_image_id(), array( 44, 44 ), false, array( 'alt' => '', 'class' => 'ssm-th' ) ) : '<span class="ssm-th ssm-noimg" aria-hidden="true"></span>';
 			$ficha  = get_post_meta( $pid, '_specsmith_fecha', true ) ? '<span class="ssm-tag ok">con ficha</span>' : '';
+			if ( 'excluir' === $parsed['tipo'] ) {
+				$ficha = '<span class="ssm-tag">sin ficha: accesorio o servicio</span>';
+			}
 			echo '<tr><td class="c"><input class="ssm-ck" type="checkbox" name="ids[]" value="' . (int) $pid . '" aria-label="Seleccionar ' . esc_attr( $p->get_name() ) . '"></td><td class="im">' . wp_kses_post( $img ) . '</td>';
 			echo '<td><a class="ssm-pn" href="' . esc_url( get_edit_post_link( $pid ) ) . '">' . esc_html( $p->get_name() ) . '</a>' . ( $p->get_sku() ? '<span class="ssm-sku">' . esc_html( $p->get_sku() ) . '</span>' : '' ) . wp_kses_post( $ficha ) . '</td>';
 			echo '<td><span class="ssm-pill">' . esc_html( $tipo ) . '</span></td>';
@@ -623,7 +627,7 @@ class Specsmith_Admin {
 		echo '<p><strong>Datos extraídos:</strong> ';
 		$bits = array();
 		foreach ( $f['v'] as $k => $val ) {
-			if ( '' !== $val && ! in_array( $k, array( 'tienda', 'garantia', 'factura', 'pagos', 'retiro', 'cta', 'tipo', 'tipo_cap', 'un_tipo', 'sku', 'titulo_h', 'titulo', 'es', 'tiene', 'el_tipo', 'el_nombre', 'conexion_p' ), true ) ) {
+			if ( '' !== $val && ! in_array( $k, array( 'tienda', 'garantia', 'factura', 'pagos', 'retiro', 'cta', 'tipo', 'tipo_cap', 'un_tipo', 'sku', 'titulo_h', 'titulo', 'es', 'tiene', 'el_tipo', 'el_nombre', 'conexion_p', '_seed' ), true ) ) {
 				$bits[] = '<code>' . esc_html( $k ) . '</code> = ' . esc_html( $val );
 			}
 		}
@@ -640,7 +644,7 @@ class Specsmith_Admin {
 			$tipo = 'generico';
 		}
 		$custom = (array) get_option( Specsmith_Engine::TPL, array() );
-		echo '<div class="ssm-card"><h2>Plantillas por tipo de producto</h2><p>Cada tipo tiene su plantilla. Los tipos sin plantilla propia (cooler, mousepad, impresora, etc.) usan la genérica. La plantilla <code>_base</code> aporta lo común: encabezados, cierre, preguntas de garantía y SEO.</p><p>';
+		echo '<div class="ssm-card"><h2>Plantillas por tipo de producto</h2><p>Cada tipo tiene su plantilla; la genérica se usa solo cuando no se reconoce el producto. La plantilla <code>_base</code> aporta lo común: encabezados, cierre, preguntas de garantía y SEO.</p><p><strong>Variaciones:</strong> escribí <code>{{opción A|opción B|opción C}}</code> dentro de una frase y cada producto usa una de las opciones, siempre la misma para el mismo SKU. Así las fichas del mismo tipo no repiten el texto palabra por palabra. Las plantillas que ya editaste no cambian hasta que las restaures.</p><p>';
 		foreach ( array_keys( $all ) as $k ) {
 			$label = '_base' === $k ? 'Base (común)' : ucfirst( $k );
 			echo '<a class="button' . ( $k === $tipo ? ' button-primary' : '' ) . '" href="' . esc_url( self::url( array( 'tab' => 'plantillas', 'tipo' => $k ) ) ) . '">' . esc_html( $label ) . ( isset( $custom[ $k ] ) ? ' ✎' : '' ) . '</a> ';

@@ -35,6 +35,9 @@ class Specsmith_Apply {
 		}
 		$post = get_post( $product_id );
 		$f    = Specsmith_Engine::build( $product );
+		if ( 'excluir' === $f['tipo'] ) {
+			return false; // Accesorio o servicio: sin ficha.
+		}
 		$keys = Specsmith_Scorer::seo_keys();
 		$done = array();
 

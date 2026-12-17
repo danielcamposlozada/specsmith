@@ -101,11 +101,52 @@ class Specsmith_Engine {
 	/* ---------- render ---------- */
 
 	/**
+	 * Variaciones: {{opción A|opción B|opción C}}. Elige una opción de forma estable por producto
+	 * (el mismo SKU siempre da el mismo texto) y de forma independiente en cada frase.
+	 * Una opción puede llevar {variables} y [[bloques]], pero no otra variación adentro.
+	 * Se descartan las opciones cuya {variable} (fuera de [[ ]]) esté vacía.
+	 */
+	public static function expand( $tpl, $v ) {
+		if ( false === strpos( $tpl, '{{' ) ) {
+			return $tpl;
+		}
+		$seed = isset( $v['_seed'] ) ? (string) $v['_seed'] : '';
+		return preg_replace_callback(
+			'/\{\{((?:[^{}]|\{\w+\})+?)\}\}/u',
+			function ( $m ) use ( $seed, $v ) {
+				$opts  = explode( '|', $m[1] );
+				$valid = array();
+				foreach ( $opts as $o ) {
+					$plain = preg_replace( '/\[\[.*?\]\]/su', '', $o );
+					$ok    = true;
+					if ( preg_match_all( '/\{(\w+)\}/', $plain, $mm ) ) {
+						foreach ( $mm[1] as $k ) {
+							if ( ! isset( $v[ $k ] ) || '' === $v[ $k ] ) {
+								$ok = false;
+								break;
+							}
+						}
+					}
+					if ( $ok ) {
+						$valid[] = trim( $o );
+					}
+				}
+				if ( ! $valid ) {
+					$valid = array_map( 'trim', $opts );
+				}
+				return $valid[ sprintf( '%u', crc32( $seed . '|' . $m[0] ) ) % count( $valid ) ];
+			},
+			$tpl
+		);
+	}
+
+	/**
 	 * @param string $tpl    Texto con {variables} y [[bloques]].
 	 * @param array  $v      Variables.
 	 * @param bool   $strict Si es true y falta una variable fuera de bloques, devuelve null.
 	 */
 	public static function render( $tpl, $v, $strict = false ) {
+		$tpl = self::expand( $tpl, $v );
 		$tpl = preg_replace_callback(
 			'/\[\[(.*?)\]\]/su',
 			function ( $m ) use ( $v ) {
@@ -221,6 +262,8 @@ class Specsmith_Engine {
 		$v['tipo_cap']  = mb_strtoupper( mb_substr( $name, 0, 1 ) ) . mb_substr( $name, 1 );
 		$v['un_tipo']   = Specsmith_Parser::articulo( $tipo );
 		$v['sku']       = $product ? $product->get_sku() : '';
+		// Semilla de las variaciones: estable por producto (SKU, o el ID, o el título si es una prueba).
+		$v['_seed']     = $product ? ( '' !== (string) $product->get_sku() ? (string) $product->get_sku() : (string) $product->get_id() ) : (string) $v['titulo'];
 		$v['conexion_p'] = preg_replace( '/o$/u', 'os', (string) $v['conexion'] );
 		$gen             = isset( Specsmith_Parser::TIPOS[ $tipo ] ) ? Specsmith_Parser::TIPOS[ $tipo ][1] : 'm';
 		$art             = 'f' === $gen ? 'la' : ( 'p' === $gen ? 'los' : 'el' );
@@ -253,6 +296,21 @@ class Specsmith_Engine {
 		}
 		$parsed = Specsmith_Parser::parse( $title, $cats );
 		$v      = self::vars_for( $product, $parsed );
+		if ( 'excluir' === $parsed['tipo'] ) {
+			// Accesorios, repuestos y servicios: no reciben ficha.
+			return array(
+				'tipo'       => 'excluir',
+				'v'          => $v,
+				'definicion' => '',
+				'excerpt'    => '',
+				'html'       => '',
+				'specs'      => array(),
+				'faq'        => array(),
+				'meta_title' => '',
+				'meta_desc'  => '',
+				'alt'        => '',
+			);
+		}
 		$t      = self::template( $parsed['tipo'] );
 
 		$definicion = self::one( $t, 'definicion', $v );
