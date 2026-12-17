@@ -11,6 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Specsmith_Admin {
 
 	const SLUG = 'specsmith';
+	const MAX_LOTE = 150;
 
 	public static function init() {
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ), 99 );
@@ -166,10 +167,31 @@ class Specsmith_Admin {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
 			wp_die( 'Sin permiso.' );
 		}
-		$ids = isset( $_POST['ids'] ) ? array_map( 'absint', (array) $_POST['ids'] ) : array();
-		$n   = self::run_many( $ids, isset( $_POST['mode'] ) && 'over' === $_POST['mode'] );
-		self::flash( 'Ficha generada en <strong>' . (int) $n . '</strong> productos.' );
-		wp_safe_redirect( self::url() );
+		$over = isset( $_POST['mode'] ) && 'over' === $_POST['mode'];
+		$flt  = array();
+		if ( isset( $_POST['flt'] ) && is_array( $_POST['flt'] ) ) {
+			foreach ( wp_unslash( $_POST['flt'] ) as $k => $v ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+				$flt[ sanitize_key( $k ) ] = sanitize_text_field( $v );
+			}
+		}
+		if ( ! empty( $_POST['all'] ) ) {
+			// Todos los resultados del filtro (no solo la página), con tope por vez.
+			$_GET = array_merge( $_GET, $flt ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$f    = self::filtros();
+			$r    = self::buscar( $f, 0, self::MAX_LOTE );
+			$ids  = $r['ids'];
+			$n    = self::run_many( $ids, $over );
+			$msg  = 'Ficha generada en <strong>' . (int) $n . '</strong> productos del filtro.';
+			if ( $r['total'] > self::MAX_LOTE ) {
+				$msg .= ' Quedan más productos en el filtro: volvé a pulsar para seguir.';
+			}
+			self::flash( $msg );
+		} else {
+			$ids = isset( $_POST['ids'] ) ? array_map( 'absint', (array) $_POST['ids'] ) : array();
+			$n   = self::run_many( $ids, $over );
+			self::flash( 'Ficha generada en <strong>' . (int) $n . '</strong> productos.' );
+		}
+		wp_safe_redirect( self::url( $flt ) );
 		exit;
 	}
 
@@ -303,50 +325,254 @@ class Specsmith_Admin {
 		echo '</div>';
 	}
 
+	/** Filtros del Panel, leídos de la URL y saneados. */
+	private static function filtros() {
+		$g     = function ( $k ) {
+			return isset( $_GET[ $k ] ) ? sanitize_text_field( wp_unslash( $_GET[ $k ] ) ) : '';
+		};
+		$f     = $g( 'f' );
+		$tipo  = sanitize_key( $g( 'tipo' ) );
+		$est   = $g( 'est' );
+		$img   = $g( 'img' );
+		$orden = $g( 'orden' );
+		$pp    = absint( $g( 'pp' ) );
+		return array(
+			'f'     => in_array( $f, array( 'vacios', 'sin', 'con', 'todos' ), true ) ? $f : 'vacios',
+			'q'     => $g( 'q' ),
+			'cat'   => absint( $g( 'cat' ) ),
+			'tipo'  => isset( Specsmith_Parser::TIPOS[ $tipo ] ) ? $tipo : '',
+			'est'   => in_array( $est, array( 'publish', 'draft', 'private' ), true ) ? $est : '',
+			'img'   => in_array( $img, array( 'con', 'sin' ), true ) ? $img : '',
+			'orden' => in_array( $orden, array( 'nuevos', 'nombre', 'editados', 'precio_asc', 'precio_desc' ), true ) ? $orden : 'nuevos',
+			'pp'    => in_array( $pp, array( 25, 50, 100 ), true ) ? $pp : 25,
+		);
+	}
+
+	/** Argumentos de URL de los filtros activos (sin los vacíos ni los de fábrica). */
+	private static function filtros_url( $f, $extra = array() ) {
+		$out = array();
+		foreach ( array( 'f', 'q', 'cat', 'tipo', 'est', 'img', 'orden', 'pp' ) as $k ) {
+			if ( '' !== $f[ $k ] && 0 !== $f[ $k ] ) {
+				$out[ $k ] = $f[ $k ];
+			}
+		}
+		return array_merge( $out, $extra );
+	}
+
+	/** Cuántos filtros (sin contar la pestaña ni el orden) están activos. */
+	private static function filtros_activos( $f ) {
+		$n = 0;
+		foreach ( array( 'q', 'cat', 'tipo', 'est', 'img' ) as $k ) {
+			if ( '' !== $f[ $k ] && 0 !== $f[ $k ] ) {
+				++$n;
+			}
+		}
+		return $n;
+	}
+
+	/**
+	 * Ejecuta la búsqueda del Panel.
+	 *
+	 * @param array $f     Filtros (ver filtros()).
+	 * @param int   $paged Página; 0 = todos los resultados, hasta $max.
+	 * @param int   $max   Tope de resultados cuando $paged es 0.
+	 * @return array{ids:int[],total:int,pages:int}
+	 */
+	private static function buscar( $f, $paged, $max = 0 ) {
+		global $wpdb;
+		$where = function ( $w ) use ( $f, $wpdb ) {
+			if ( 'vacios' === $f['f'] ) {
+				$w .= " AND TRIM({$wpdb->posts}.post_content) = ''";
+			}
+			if ( '' !== $f['q'] ) {
+				foreach ( preg_split( '/\s+/', trim( $f['q'] ) ) as $word ) {
+					if ( '' === $word ) {
+						continue;
+					}
+					$like = '%' . $wpdb->esc_like( $word ) . '%';
+					$w   .= $wpdb->prepare( " AND ({$wpdb->posts}.post_title LIKE %s OR {$wpdb->posts}.ID IN (SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key='_sku' AND meta_value LIKE %s))", $like, $like ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				}
+			}
+			return $w;
+		};
+		$args = array(
+			'post_type'              => 'product',
+			'post_status'            => '' !== $f['est'] ? $f['est'] : array( 'publish', 'draft', 'private' ),
+			'fields'                 => 'ids',
+			'no_found_rows'          => false,
+			'update_post_term_cache' => false,
+			'meta_query'             => array(), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+		);
+		if ( 'con' === $f['f'] ) {
+			$args['meta_query'][] = array( 'key' => '_specsmith_fecha', 'compare' => 'EXISTS' );
+		} elseif ( 'sin' === $f['f'] ) {
+			$args['meta_query'][] = array( 'key' => '_specsmith_fecha', 'compare' => 'NOT EXISTS' );
+		}
+		if ( 'con' === $f['img'] ) {
+			$args['meta_query'][] = array( 'key' => '_thumbnail_id', 'value' => '0', 'compare' => '>', 'type' => 'NUMERIC' );
+		} elseif ( 'sin' === $f['img'] ) {
+			$args['meta_query'][] = array(
+				'relation' => 'OR',
+				array( 'key' => '_thumbnail_id', 'compare' => 'NOT EXISTS' ),
+				array( 'key' => '_thumbnail_id', 'value' => '0', 'compare' => '=' ),
+			);
+		}
+		if ( $f['cat'] ) {
+			$args['tax_query'] = array( array( 'taxonomy' => 'product_cat', 'field' => 'term_id', 'terms' => $f['cat'], 'include_children' => true ) ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
+		}
+		$ord = array(
+			'nuevos'   => array( 'date', 'DESC' ),
+			'nombre'   => array( 'title', 'ASC' ),
+			'editados' => array( 'modified', 'DESC' ),
+		);
+		// Por precio: los productos sin precio van siempre al final.
+		$precio = function ( $c ) use ( $f, $wpdb ) {
+			$dir          = 'precio_asc' === $f['orden'] ? 'ASC' : 'DESC';
+			$c['join']   .= " LEFT JOIN {$wpdb->postmeta} ssm_pr ON ssm_pr.post_id = {$wpdb->posts}.ID AND ssm_pr.meta_key = '_price'";
+			$c['orderby'] = "(ssm_pr.meta_value IS NULL OR ssm_pr.meta_value = '') ASC, CAST(ssm_pr.meta_value AS DECIMAL(20,4)) {$dir}, {$wpdb->posts}.ID DESC";
+			return $c;
+		};
+		$por_precio = in_array( $f['orden'], array( 'precio_asc', 'precio_desc' ), true );
+		if ( $por_precio ) {
+			add_filter( 'posts_clauses', $precio );
+			$f['orden'] = 'nuevos'; // Para los argumentos de WP_Query; el orden real lo pone el filtro.
+		}
+		$args['orderby'] = $ord[ $f['orden'] ][0];
+		$args['order']   = $ord[ $f['orden'] ][1];
+
+		add_filter( 'posts_where', $where );
+		if ( '' !== $f['tipo'] ) {
+			// El tipo se deduce del título: se filtra en PHP sobre todos los resultados.
+			$args['nopaging'] = true;
+			$q                = new WP_Query( $args );
+			$ids              = array();
+			foreach ( $q->posts as $id ) {
+				$parsed = Specsmith_Parser::parse( get_the_title( $id ) );
+				if ( $parsed['tipo'] === $f['tipo'] ) {
+					$ids[] = (int) $id;
+				}
+			}
+			remove_filter( 'posts_where', $where );
+			remove_filter( 'posts_clauses', $precio );
+			$total = count( $ids );
+			if ( $paged > 0 ) {
+				$ids = array_slice( $ids, ( $paged - 1 ) * $f['pp'], $f['pp'] );
+			} elseif ( $max > 0 ) {
+				$ids = array_slice( $ids, 0, $max );
+			}
+			return array( 'ids' => $ids, 'total' => $total, 'pages' => (int) ceil( $total / $f['pp'] ) );
+		}
+		if ( $paged > 0 ) {
+			$args['posts_per_page'] = $f['pp'];
+			$args['paged']          = $paged;
+		} else {
+			$args['posts_per_page'] = $max > 0 ? $max : -1;
+		}
+		$q = new WP_Query( $args );
+		remove_filter( 'posts_where', $where );
+		remove_filter( 'posts_clauses', $precio );
+		return array( 'ids' => array_map( 'intval', $q->posts ), 'total' => (int) $q->found_posts, 'pages' => (int) $q->max_num_pages );
+	}
+
+	/** Encabezado de la columna Precio: enlace que alterna el orden. */
+	private static function th_precio( $f ) {
+		$sig = 'precio_asc' === $f['orden'] ? 'precio_desc' : 'precio_asc';
+		$cur = 'precio_asc' === $f['orden'] ? ' ↑' : ( 'precio_desc' === $f['orden'] ? ' ↓' : '' );
+		return '<a class="ssm-sort" href="' . esc_url( self::url( self::filtros_url( array_merge( $f, array( 'orden' => $sig ) ) ) ) ) . '" title="Ordenar por precio">Precio' . $cur . '</a>';
+	}
+
 	private static function tab_panel() {
 		global $wpdb;
-		$filtro = isset( $_GET['f'] ) && 'todos' === $_GET['f'] ? 'todos' : 'vacios';
+		$f      = self::filtros();
 		$paged  = max( 1, isset( $_GET['paged'] ) ? absint( $_GET['paged'] ) : 1 );
-		$total  = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type='product' AND post_status IN ('publish','draft','private')" );
-		$vacios = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type='product' AND post_status IN ('publish','draft','private') AND TRIM(post_content)=''" );
-		$hechos = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key='_specsmith_fecha'" );
+		$st     = "post_type='product' AND post_status IN ('publish','draft','private')";
+		$total  = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE {$st}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$vacios = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE {$st} AND TRIM(post_content)=''" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$hechos = (int) $wpdb->get_var( "SELECT COUNT(DISTINCT m.post_id) FROM {$wpdb->postmeta} m INNER JOIN {$wpdb->posts} p ON p.ID=m.post_id WHERE m.meta_key='_specsmith_fecha' AND p.post_type='product' AND p.post_status IN ('publish','draft','private')" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$sin    = max( 0, $total - $hechos );
 		$cob    = $total > 0 ? (int) round( ( $total - $vacios ) * 100 / $total ) : 0;
 		echo '<div class="ssm-grid ssm-stats"><div class="ssm-stat"><b>' . (int) $total . '</b>productos</div><div class="ssm-stat"><b>' . (int) $vacios . '</b>sin descripción</div><div class="ssm-stat"><b>' . (int) $hechos . '</b>con ficha generada</div>';
 		echo '<div class="ssm-stat ssm-cob"><b>' . (int) $cob . '%</b>con descripción<span class="ssm-m-bar" aria-hidden="true"><i style="width:' . (int) $cob . '%"></i></span></div></div>';
 
-		$filter = function ( $where ) use ( $wpdb ) {
-			return $where . " AND TRIM({$wpdb->posts}.post_content) = ''";
-		};
-		if ( 'vacios' === $filtro ) {
-			add_filter( 'posts_where', $filter );
+		$r = self::buscar( $f, $paged );
+
+		echo '<div class="ssm-card ssm-list">';
+		// Pestañas.
+		$tabs = array(
+			'vacios' => array( 'Sin descripción', $vacios ),
+			'sin'    => array( 'Sin ficha', $sin ),
+			'con'    => array( 'Con ficha', $hechos ),
+			'todos'  => array( 'Todos', $total ),
+		);
+		echo '<div class="ssm-seg" role="group" aria-label="Estado de la ficha">';
+		foreach ( $tabs as $k => $t ) {
+			echo '<a href="' . esc_url( self::url( self::filtros_url( array_merge( $f, array( 'f' => $k ) ) ) ) ) . '"' . ( $k === $f['f'] ? ' class="on" aria-current="true"' : '' ) . '>' . esc_html( $t[0] ) . ' <b>' . (int) $t[1] . '</b></a>';
 		}
-		$q = new WP_Query(
+		echo '</div>';
+
+		// Búsqueda avanzada.
+		$act = self::filtros_activos( $f );
+		echo '<form class="ssm-flt" method="get" action="' . esc_url( admin_url( 'admin.php' ) ) . '" role="search" aria-label="Buscar productos">';
+		echo '<input type="hidden" name="page" value="' . esc_attr( self::SLUG ) . '"><input type="hidden" name="f" value="' . esc_attr( $f['f'] ) . '">';
+		echo '<label class="ssm-fq"><span>Buscar</span><input type="search" name="q" value="' . esc_attr( $f['q'] ) . '" placeholder="Nombre o SKU"></label>';
+		echo '<label><span>Categoría</span>';
+		wp_dropdown_categories(
 			array(
-				'post_type'      => 'product',
-				'post_status'    => array( 'publish', 'draft', 'private' ),
-				'posts_per_page' => 25,
-				'paged'          => $paged,
-				'orderby'        => 'date',
-				'order'          => 'DESC',
+				'taxonomy'        => 'product_cat',
+				'name'            => 'cat',
+				'selected'        => $f['cat'],
+				'show_option_all' => 'Todas',
+				'hierarchical'    => true,
+				'show_count'      => true,
+				'hide_empty'      => false,
+				'orderby'         => 'name',
+				'value_field'     => 'term_id',
 			)
 		);
-		if ( 'vacios' === $filtro ) {
-			remove_filter( 'posts_where', $filter );
+		echo '</label>';
+		echo '<label><span>Tipo detectado</span><select name="tipo"><option value="">Todos</option>';
+		$tipos = Specsmith_Parser::TIPOS;
+		uasort(
+			$tipos,
+			function ( $a, $b ) {
+				return strcmp( $a[0], $b[0] );
+			}
+		);
+		foreach ( $tipos as $k => $t ) {
+			echo '<option value="' . esc_attr( $k ) . '"' . selected( $f['tipo'], $k, false ) . '>' . esc_html( $t[0] ) . '</option>';
 		}
+		echo '</select></label>';
+		$sel = function ( $name, $label, $opts, $cur ) {
+			echo '<label><span>' . esc_html( $label ) . '</span><select name="' . esc_attr( $name ) . '">';
+			foreach ( $opts as $v => $t ) {
+				echo '<option value="' . esc_attr( $v ) . '"' . selected( (string) $cur, (string) $v, false ) . '>' . esc_html( $t ) . '</option>';
+			}
+			echo '</select></label>';
+		};
+		$sel( 'est', 'Estado', array( '' => 'Todos', 'publish' => 'Publicado', 'draft' => 'Borrador', 'private' => 'Privado' ), $f['est'] );
+		$sel( 'img', 'Imagen', array( '' => 'Todas', 'con' => 'Con imagen', 'sin' => 'Sin imagen' ), $f['img'] );
+		$sel( 'orden', 'Ordenar por', array( 'nuevos' => 'Más nuevos', 'editados' => 'Editados hace poco', 'nombre' => 'Nombre (A-Z)', 'precio_asc' => 'Precio: menor a mayor', 'precio_desc' => 'Precio: mayor a menor' ), $f['orden'] );
+		$sel( 'pp', 'Por página', array( 25 => '25', 50 => '50', 100 => '100' ), $f['pp'] );
+		echo '<div class="ssm-fa"><button class="button button-primary">Filtrar</button>';
+		if ( $act > 0 ) {
+			echo '<a class="ssm-clear" href="' . esc_url( self::url( array( 'f' => $f['f'] ) ) ) . '">Limpiar filtros (' . (int) $act . ')</a>';
+		}
+		echo '</div></form>';
+		echo '<p class="ssm-count" role="status">' . esc_html( sprintf( _n( '%s producto en esta vista', '%s productos en esta vista', $r['total'], 'specsmith' ), number_format_i18n( $r['total'] ) ) ) . '</p>';
 
-		echo '<div class="ssm-card ssm-list"><div class="ssm-seg" role="group" aria-label="Filtrar productos">';
-		echo '<a href="' . esc_url( self::url( array( 'f' => 'vacios' ) ) ) . '"' . ( 'vacios' === $filtro ? ' class="on" aria-current="true"' : '' ) . '>Sin descripción <b>' . (int) $vacios . '</b></a>';
-		echo '<a href="' . esc_url( self::url( array( 'f' => 'todos' ) ) ) . '"' . ( 'todos' === $filtro ? ' class="on" aria-current="true"' : '' ) . '>Todos <b>' . (int) $total . '</b></a></div>';
+		// Tabla + generación.
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		wp_nonce_field( 'specsmith_bulk' );
 		echo '<input type="hidden" name="action" value="specsmith_bulk">';
-		echo '<div class="ssm-tw"><table class="ssm-t"><thead><tr><th class="c"><input type="checkbox" aria-label="Seleccionar todos" onclick="document.querySelectorAll(\'.ssm-ck\').forEach(c=>c.checked=this.checked)"></th><th class="im"><span class="screen-reader-text">Imagen</span></th><th>Producto</th><th>Tipo detectado</th><th class="sc">SEO</th><th class="sc">GEO</th><th class="sc">AEO</th></tr></thead><tbody>';
-		if ( ! $q->have_posts() ) {
-			echo '<tr><td colspan="7" class="ssm-empty"><b>No hay productos en esta vista.</b><br>Cuando cargues productos sin descripción, aparecen acá para generarles la ficha.</td></tr>';
+		foreach ( self::filtros_url( $f ) as $k => $v ) {
+			echo '<input type="hidden" name="flt[' . esc_attr( $k ) . ']" value="' . esc_attr( $v ) . '">';
 		}
-		while ( $q->have_posts() ) {
-			$q->the_post();
-			$p = wc_get_product( get_the_ID() );
+		echo '<div class="ssm-tw"><table class="ssm-t"><thead><tr><th class="c"><input type="checkbox" aria-label="Seleccionar todos" onclick="document.querySelectorAll(\'.ssm-ck\').forEach(c=>c.checked=this.checked)"></th><th class="im"><span class="screen-reader-text">Imagen</span></th><th>Producto</th><th>Tipo detectado</th><th class="pr">' . self::th_precio( $f ) . '</th><th class="sc">SEO</th><th class="sc">GEO</th><th class="sc">AEO</th></tr></thead><tbody>';
+		if ( ! $r['ids'] ) {
+			echo '<tr><td colspan="8" class="ssm-empty"><b>No hay productos con estos filtros.</b><br>' . ( $act > 0 ? 'Probá quitar algún filtro o ' : 'Cuando cargues productos sin descripción, aparecen acá para generarles la ficha. ' ) . ( $act > 0 ? '<a href="' . esc_url( self::url( array( 'f' => $f['f'] ) ) ) . '">limpiar todos</a>.' : '' ) . '</td></tr>';
+		}
+		foreach ( $r['ids'] as $pid ) {
+			$p = wc_get_product( $pid );
 			if ( ! $p ) {
 				continue;
 			}
@@ -354,24 +580,29 @@ class Specsmith_Admin {
 			$tipo   = Specsmith_Parser::TIPOS[ $parsed['tipo'] ][0];
 			$s      = Specsmith_Scorer::score( $p );
 			$img    = $p->get_image_id() ? wp_get_attachment_image( $p->get_image_id(), array( 44, 44 ), false, array( 'alt' => '', 'class' => 'ssm-th' ) ) : '<span class="ssm-th ssm-noimg" aria-hidden="true"></span>';
-			echo '<tr><td class="c"><input class="ssm-ck" type="checkbox" name="ids[]" value="' . (int) get_the_ID() . '" aria-label="Seleccionar ' . esc_attr( $p->get_name() ) . '"></td><td class="im">' . wp_kses_post( $img ) . '</td>';
-			echo '<td><a class="ssm-pn" href="' . esc_url( get_edit_post_link( get_the_ID() ) ) . '">' . esc_html( $p->get_name() ) . '</a>' . ( $p->get_sku() ? '<span class="ssm-sku">' . esc_html( $p->get_sku() ) . '</span>' : '' ) . '</td>';
+			$ficha  = get_post_meta( $pid, '_specsmith_fecha', true ) ? '<span class="ssm-tag ok">con ficha</span>' : '';
+			echo '<tr><td class="c"><input class="ssm-ck" type="checkbox" name="ids[]" value="' . (int) $pid . '" aria-label="Seleccionar ' . esc_attr( $p->get_name() ) . '"></td><td class="im">' . wp_kses_post( $img ) . '</td>';
+			echo '<td><a class="ssm-pn" href="' . esc_url( get_edit_post_link( $pid ) ) . '">' . esc_html( $p->get_name() ) . '</a>' . ( $p->get_sku() ? '<span class="ssm-sku">' . esc_html( $p->get_sku() ) . '</span>' : '' ) . wp_kses_post( $ficha ) . '</td>';
 			echo '<td><span class="ssm-pill">' . esc_html( $tipo ) . '</span></td>';
+			$precio_html = '' !== (string) $p->get_price() ? $p->get_price_html() : '<span class="ssm-nop">sin precio</span>';
+			echo '<td class="pr">' . wp_kses_post( $precio_html ) . '</td>';
 			echo '<td class="sc">' . wp_kses_post( self::meter( 'SEO', $s['seo'] ) ) . '</td><td class="sc">' . wp_kses_post( self::meter( 'GEO', $s['geo'] ) ) . '</td><td class="sc">' . wp_kses_post( self::meter( 'AEO', $s['aeo'] ) ) . '</td></tr>';
 		}
-		wp_reset_postdata();
 		echo '</tbody></table></div>';
 		echo '<div class="ssm-bar"><div class="ssm-seg ssm-mode" role="radiogroup" aria-label="Modo"><label><input type="radio" name="mode" value="fill" checked><span>Solo completar lo vacío</span></label><label><input type="radio" name="mode" value="over"><span>Reemplazar descripción, resumen y SEO</span></label></div>';
-		echo '<button class="button button-primary ssm-go">Generar ficha a los seleccionados</button><span class="description">Los atributos que ya existen nunca se tocan. Cada producto se puede deshacer desde su edición.</span></div></form>';
-		$pages = (int) $q->max_num_pages;
-		if ( $pages > 1 ) {
+		echo '<button class="button button-primary ssm-go">Generar ficha a los seleccionados</button>';
+		if ( $r['total'] > count( $r['ids'] ) ) {
+			echo '<label class="ssm-all"><input type="checkbox" name="all" value="1"> Aplicar a los ' . (int) $r['total'] . ' productos de este filtro (hasta ' . (int) self::MAX_LOTE . ' por vez)</label>';
+		}
+		echo '<span class="description">Los atributos que ya existen nunca se tocan. Cada producto se puede deshacer desde su edición.</span></div></form>';
+		if ( $r['pages'] > 1 ) {
 			echo '<p class="ssm-pg">' . wp_kses_post(
 				paginate_links(
 					array(
-						'base'    => add_query_arg( 'paged', '%#%', self::url( array( 'f' => $filtro ) ) ),
+						'base'    => add_query_arg( 'paged', '%#%', self::url( self::filtros_url( $f ) ) ),
 						'format'  => '',
 						'current' => $paged,
-						'total'   => $pages,
+						'total'   => $r['pages'],
 					)
 				)
 			) . '</p>';

@@ -2,6 +2,22 @@
 
 All notable changes to Specsmith. Format based on [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer](https://semver.org/).
 
+## [1.4.1] - 2026-12-17
+
+### Added
+- Price column in the Panel list (shows the sale price with the regular one struck through, and "sin precio" when empty).
+- Sort by price, lowest or highest first, from the advanced search or by clicking the Price header. Products without a price always go last.
+
+## [1.4.0] - 2026-12-17
+
+### Added
+- Panel filters: four tabs with live counts (No description, No sheet, With sheet, All) and an advanced search by name or SKU, product category (with subcategories), detected type, status, image, sort order and page size (25, 50 or 100). Filters survive pagination and generating.
+- "Apply to all N products in this filter" option: generates the sheet for every match, not only the visible page, up to 150 per run.
+- Products with a generated sheet carry a "con ficha" tag in the list.
+
+### Changed
+- The "with generated sheet" stat only counts products that still exist and are not in the trash.
+
 ## [1.3.0] - 2026-12-16
 
 ### Added

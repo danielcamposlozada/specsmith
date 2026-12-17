@@ -35,6 +35,7 @@ Specsmith toma un tercer camino. Lee el título, deduce qué producto es y escri
 - Reconoce el tipo de producto (memoria RAM, SSD, disco rígido, monitor, fuente, gabinete, placa madre, placa de video, procesador, PC armada, notebook, auriculares, mouse, teclado) por la primera palabra clave que encuentra. Todo lo demás usa una plantilla genérica.
 - Extrae marca, modelo, capacidad, velocidad, interfaz, tamaño, frecuencia, potencia y más.
 - Conoce 190 marcas de hardware, periféricos, impresión, redes y cámaras (con alias como WD → Western Digital) y reconoce líneas como MasterLiquid o SkyHawk. Podés sumar las tuyas en Ajustes.
+- Encuentra productos rápido: pestañas Sin descripción, Sin ficha y Con ficha, y búsqueda por nombre o SKU, categoría, tipo detectado, estado e imagen, con columna de precio y orden por precio. Genera la ficha de todo lo que devuelve un filtro, no solo de la página que ves.
 - Limpia los títulos de proveedor: `SSD M.2 1TB ADATA LEGEND 900 4x4 7000MBPs` pasa a *SSD M.2 1TB ADATA Legend 900 4x4 7000 MB/s*.
 
 ### Escribe la ficha
