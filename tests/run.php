@@ -91,6 +91,19 @@ $datos = array(
 	array( 'ROUTER CUDY WR300 300MBPS 3 ANTENAS WIFI 6', 'antenas', '3 antenas' ),
 	array( 'ROUTER CUDY WR300 300MBPS 3 ANTENAS WIFI 6', 'wifi', 'Wi-Fi 6' ),
 	array( 'MICROFONO CORBATERO INALAMBRICO USB-C', 'tipo_mic', 'corbatero' ),
+	// 1.5.1: capacidades en títulos de PC desordenados (estilo Mercado Libre).
+	array( 'Pc Gamer Amd Ryzen Vega 8 Computadora Completa Rgb Wifi+ 240Gb 8Gb Radeon Rx', 'ram', '8 GB' ),
+	array( 'Pc Gamer Amd Ryzen Vega 8 Computadora Completa Rgb Wifi+ 240Gb 8Gb Radeon Rx', 'almacenamiento', '240 GB' ),
+	array( 'Pc Intel Core I5 12400 Armada Oficina Gestión Empresas Wifi 500Gb 16Gb Uhd Graphics 730', 'ram', '16 GB' ),
+	array( 'Pc Intel Core I5 12400 Armada Oficina Gestión Empresas Wifi 500Gb 16Gb Uhd Graphics 730', 'almacenamiento', '500 GB' ),
+	array( 'Pc Gamer Armada Amd Ryzen 7 5700g Rtx 4060 32gb Ssd 1tb Wifi Nvidia 5060 8gb Gddr7', 'ram', '32 GB' ),
+	array( 'Pc Gamer Armada Amd Ryzen 7 5700g Rtx 4060 32gb Ssd 1tb Wifi Nvidia 5060 8gb Gddr7', 'almacenamiento', '1 TB' ),
+	array( 'Pc Gamer Armada Amd Ryzen 7 5700g Rtx 4060 32gb Ssd 1tb Wifi Nvidia 5060 8gb Gddr7', 'vram', '8 GB' ),
+	array( 'PC Gamer Ryzen 7 5700G 16GB 480GB + Monitor 24', 'ram', '16 GB' ),
+	array( 'PC Gamer Ryzen 7 5700G 16GB 480GB + Monitor 24', 'almacenamiento', '480 GB' ),
+	array( 'Computadora Completa Ryzen 7 5700g 32gb Vega 8 960gb Wifi', 'almacenamiento', '960 GB' ),
+	array( 'SSD KINGSTON A400 240GB SATA', 'capacidad', '240 GB' ),
+	array( 'DISCO RIGIDO WD 2.5TB', 'capacidad', '2.5 TB' ),
 );
 foreach ( $datos as $d ) {
 	$p = Specsmith_Parser::parse( $d[0] );

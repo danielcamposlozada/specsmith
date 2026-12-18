@@ -2,6 +2,14 @@
 
 All notable changes to Specsmith. Format based on [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer](https://semver.org/).
 
+## [1.5.1] - 2026-12-17
+
+### Fixed
+- Capacities with trailing zeros were cut short: "240GB" read as 24 GB and "500GB" as 5 GB.
+- In messy PC titles such as "32GB SSD 1TB", the small figure is now read as RAM and the large one as storage.
+- "8GB GDDR7" is read as video memory, not as system RAM.
+- SEO titles that do not fit are cut at a word boundary, without a trailing "…".
+
 ## [1.5.0] - 2026-12-17
 
 ### Added

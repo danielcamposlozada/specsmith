@@ -260,7 +260,10 @@ class Specsmith_Parser {
 	}
 
 	private static function fmt_cap( $num, $unit ) {
-		$num = rtrim( rtrim( str_replace( ',', '.', $num ), '0' ), '.' );
+		$num = str_replace( ',', '.', $num );
+		if ( false !== strpos( $num, '.' ) ) { // Solo se limpian ceros decimales: 240 sigue siendo 240.
+			$num = rtrim( rtrim( $num, '0' ), '.' );
+		}
 		return $num . ' ' . $unit;
 	}
 
@@ -342,13 +345,15 @@ class Specsmith_Parser {
 
 		// Capacidades: se clasifican por la palabra de al lado.
 		$cap = array( 'ram' => array(), 'sto' => array(), 'vram' => array(), 'otro' => array() );
-		if ( preg_match_all( '/(?<![\w.,])(\d+(?:[.,]\d+)?)\s?(TB|GB)\b(?:\s+(D[DR]R\d|SSD|NVME|M\.2|HDD|SATA|RAM))?/', $u, $mm, PREG_SET_ORDER | PREG_OFFSET_CAPTURE ) ) {
+		if ( preg_match_all( '/(?<![\w.,])(\d+(?:[.,]\d+)?)\s?(TB|GB)\b(?:\s+(G?D[DR]R\d|SSD|NVME|M\.2|HDD|SATA|RAM))?/', $u, $mm, PREG_SET_ORDER | PREG_OFFSET_CAPTURE ) ) {
 			foreach ( $mm as $m ) {
 				$label  = self::fmt_cap( $m[1][0], $m[2][0] );
 				$tag    = isset( $m[3] ) ? $m[3][0] : '';
 				$off    = $m[0][1];
 				$before = substr( $u, max( 0, $off - 14 ), min( 14, $off ) );
-				if ( preg_match( '/D[DR]R|RAM/', $tag ) || preg_match( '/(MEMORIA|RAM)\s*$/', $before ) ) {
+				if ( 0 === strpos( $tag, 'G' ) ) {
+					$cap['vram'][] = $label; // 8GB GDDR6/GDDR7: memoria de video.
+				} elseif ( preg_match( '/D[DR]R|RAM/', $tag ) || preg_match( '/(MEMORIA|RAM)\s*$/', $before ) ) {
 					$cap['ram'][] = $label;
 				} elseif ( preg_match( '/SSD|NVME|M\.2|HDD|SATA/', $tag ) || preg_match( '/(SSD|NVME|M\.2|HDD|DISCO)\s*$/', $before ) ) {
 					$cap['sto'][] = $label;
@@ -390,9 +395,22 @@ class Specsmith_Parser {
 			$v['vram']      = $cap['vram'] ? $cap['vram'][0] : ( $cap['otro'] ? $cap['otro'][0] : '' );
 			$v['capacidad'] = $v['vram'];
 		} elseif ( in_array( $tipo, array( 'pc', 'notebook' ), true ) ) {
-			$ram            = $cap['ram'] ? $cap['ram'][0] : $first_gb( $cap['otro'] );
+			// En títulos desordenados ("32GB SSD 1TB") un GB chico marcado como disco es en realidad la RAM.
+			$sto_big = array();
+			$sto_low = array();
+			foreach ( $cap['sto'] as $l ) {
+				if ( false !== strpos( $l, 'TB' ) || (int) $l >= 120 ) {
+					$sto_big[] = $l;
+				} else {
+					$sto_low[] = $l;
+				}
+			}
+			$ram = $cap['ram'] ? $cap['ram'][0] : $first_gb( $cap['otro'] );
+			if ( '' === $ram && $sto_low && ( $sto_big || $big_gb( $cap['otro'] ) ) ) {
+				$ram = $sto_low[0];
+			}
 			$v['ram']       = trim( $ram . ( $ram && $v['ddr'] ? ' ' . $v['ddr'] : '' ) );
-			$v['almacenamiento'] = $cap['sto'] ? $cap['sto'][0] : $big_gb( $cap['otro'] );
+			$v['almacenamiento'] = $sto_big ? $sto_big[0] : ( $big_gb( $cap['otro'] ) ? $big_gb( $cap['otro'] ) : ( $sto_low && $sto_low[0] !== $ram ? $sto_low[0] : '' ) );
 			$v['vram']      = $cap['vram'] ? $cap['vram'][0] : '';
 		} else {
 			$any            = array_merge( $cap['sto'], $cap['ram'], $cap['otro'] );
