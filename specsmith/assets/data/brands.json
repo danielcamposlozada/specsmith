@@ -1,5 +1,5 @@
 {
- "version": 1,
+ "version": 2,
  "about": "Base de marcas de Specsmith. 'brands': nombre canónico, alias y categoría habitual. 'lines': líneas de producto que delatan la marca cuando el título no la nombra (solo se usan como respaldo).",
  "brands": [
   {
@@ -337,7 +337,9 @@
   },
   {
    "name": "Cooler Master",
-   "aliases": [],
+   "aliases": [
+    "CoolerMaster"
+   ],
    "cat": "refrigeracion"
   },
   {
@@ -588,7 +590,9 @@
   },
   {
    "name": "Xtech",
-   "aliases": [],
+   "aliases": [
+    "X-Tech"
+   ],
    "cat": "periferico"
   },
   {
@@ -971,6 +975,182 @@
    "name": "Aorus",
    "aliases": [],
    "cat": "componente"
+  },
+  {
+   "name": "Arktek",
+   "aliases": [],
+   "cat": "gpu"
+  },
+  {
+   "name": "GMX",
+   "aliases": [],
+   "cat": "gabinete"
+  },
+  {
+   "name": "Aula",
+   "aliases": [],
+   "cat": "periferico"
+  },
+  {
+   "name": "Meetion",
+   "aliases": [],
+   "cat": "periferico"
+  },
+  {
+   "name": "GTC",
+   "aliases": [],
+   "cat": "audio"
+  },
+  {
+   "name": "Intco",
+   "aliases": [
+    "INT.COM",
+    "INT.CO"
+   ],
+   "cat": "audio"
+  },
+  {
+   "name": "Natec",
+   "aliases": [],
+   "cat": "audio"
+  },
+  {
+   "name": "Noxi",
+   "aliases": [],
+   "cat": "refrigeracion"
+  },
+  {
+   "name": "Formula V Line",
+   "aliases": [
+    "Formula V"
+   ],
+   "cat": "refrigeracion"
+  },
+  {
+   "name": "Puskill",
+   "aliases": [],
+   "cat": "memoria"
+  },
+  {
+   "name": "Alley-G",
+   "aliases": [
+    "AlleyG"
+   ],
+   "cat": "periferico"
+  },
+  {
+   "name": "Gamdias",
+   "aliases": [],
+   "cat": "refrigeracion"
+  },
+  {
+   "name": "Aluna",
+   "aliases": [],
+   "cat": "monitor"
+  },
+  {
+   "name": "Harrison",
+   "aliases": [],
+   "cat": "monitor"
+  },
+  {
+   "name": "X-Micro",
+   "aliases": [
+    "XMicro"
+   ],
+   "cat": "monitor"
+  },
+  {
+   "name": "LovingCool",
+   "aliases": [],
+   "cat": "refrigeracion"
+  },
+  {
+   "name": "Zer01",
+   "aliases": [],
+   "cat": "gabinete"
+  },
+  {
+   "name": "Tomtoc",
+   "aliases": [],
+   "cat": "accesorio"
+  },
+  {
+   "name": "Liuyuefeng",
+   "aliases": [],
+   "cat": "refrigeracion"
+  },
+  {
+   "name": "Einarex",
+   "aliases": [],
+   "cat": "refrigeracion"
+  },
+  {
+   "name": "Jonsbo",
+   "aliases": [],
+   "cat": "refrigeracion"
+  },
+  {
+   "name": "Jiushark",
+   "aliases": [],
+   "cat": "refrigeracion"
+  },
+  {
+   "name": "Marvo",
+   "aliases": [],
+   "cat": "periferico"
+  },
+  {
+   "name": "Foxbox",
+   "aliases": [],
+   "cat": "audio"
+  },
+  {
+   "name": "Suono",
+   "aliases": [],
+   "cat": "audio"
+  },
+  {
+   "name": "T-Dagger",
+   "aliases": [
+    "TDagger"
+   ],
+   "cat": "periferico"
+  },
+  {
+   "name": "Syx",
+   "aliases": [],
+   "cat": "periferico"
+  },
+  {
+   "name": "Chemitec",
+   "aliases": [],
+   "cat": "accesorio"
+  },
+  {
+   "name": "Magnum Tech",
+   "aliases": [],
+   "cat": "gabinete"
+  },
+  {
+   "name": "Ecovision",
+   "aliases": [],
+   "cat": "gabinete"
+  },
+  {
+   "name": "Naxido",
+   "aliases": [],
+   "cat": "gabinete"
+  },
+  {
+   "name": "Falcom",
+   "aliases": [],
+   "cat": "refrigeracion"
+  },
+  {
+   "name": "Coolmoon",
+   "aliases": [],
+   "cat": "refrigeracion"
   }
  ],
  "lines": [
@@ -1017,10 +1197,6 @@
   {
    "match": "Xeon",
    "brand": "Intel"
-  },
-  {
-   "match": "Fury",
-   "brand": "Kingston"
   },
   {
    "match": "Vengeance",
@@ -1189,6 +1365,58 @@
   {
    "match": "Caviar",
    "brand": "Western Digital"
+  },
+  {
+   "match": "Fury Beast",
+   "brand": "Kingston"
+  },
+  {
+   "match": "Fury Renegade",
+   "brand": "Kingston"
+  },
+  {
+   "match": "GeForce",
+   "brand": "NVIDIA"
+  },
+  {
+   "match": "RTX",
+   "brand": "NVIDIA"
+  },
+  {
+   "match": "GTX",
+   "brand": "NVIDIA"
+  },
+  {
+   "match": "Radeon",
+   "brand": "AMD"
+  },
+  {
+   "match": "Aeolus",
+   "brand": "Gamdias"
+  },
+  {
+   "match": "Ifrit",
+   "brand": "Noxi"
+  },
+  {
+   "match": "Ultrapods",
+   "brand": "Intco"
+  },
+  {
+   "match": "Hyper 212",
+   "brand": "Cooler Master"
+  },
+  {
+   "match": "Facecam",
+   "brand": "Genius"
+  },
+  {
+   "match": "JumpDrive",
+   "brand": "Lexar"
+  },
+  {
+   "match": "QuadCast",
+   "brand": "HyperX"
   }
  ]
 }

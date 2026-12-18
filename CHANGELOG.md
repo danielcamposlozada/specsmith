@@ -2,6 +2,21 @@
 
 All notable changes to Specsmith. Format based on [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer](https://semver.org/).
 
+## [1.5.0] - 2026-12-17
+
+### Added
+- Template variations: write `{{option A|option B|option C}}` inside a sentence and each product uses one of the options, always the same one for the same SKU. Sheets of the same type no longer repeat the exact same wording. The default RAM, SSD and case templates already use them.
+- Own templates for coolers and fans, mouse pads, webcams, microphones, gamepads, routers, printers and flash memory (USB drives and microSD cards). They used to fall back to the generic one.
+- New specs read from the title: size in mm or cm, mouse pad size, gamepad platform (PC, PS3, PS4, PS5, Xbox, Switch), router speed, antennas and Wi-Fi generation, webcam frame rate, privacy cover and built-in microphone, microphone type, cooler type and TDP, vibration.
+- 33 more brands (Arktek, GMX, Aula, Meetion, Intco, Natec, Noxi, Gamdias, Jonsbo and others) and a few product lines, found by checking real catalog titles from Argentine stores.
+- Accessories and services (cables, adapters, cleaners, brackets, "PC assembly and setup", diagnostics) are detected and skipped: no sheet is generated and the list marks them.
+- `tests/run.php`: checks for type and brand detection, the new specs, the variations and the rule that generated text never mentions prices, offers or stock. Run it with WP-CLI, no WooCommerce needed.
+
+### Changed
+- Type detection fixes: "DISCO SOLIDO" is an SSD, a GeForce card with DDR3 is a graphics card and not RAM, "PADMOUSE" is a mouse pad, a steering wheel is a gamepad, and "PC" alone in the middle of a title no longer makes it a pre-built PC.
+- The brand line "Fury" now needs "Fury Beast" or "Fury Renegade" to be assigned to Kingston.
+- "Fan", "Pad", "Kit" and "Mic" are no longer written in capitals in the formatted title.
+
 ## [1.4.1] - 2026-12-17
 
 ### Added

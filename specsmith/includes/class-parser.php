@@ -20,6 +20,7 @@ class Specsmith_Parser {
 		'cpu'       => array( 'procesador', 'm' ),
 		'ram'       => array( 'memoria RAM', 'f' ),
 		'ssd'       => array( 'disco SSD', 'm' ),
+		'flash'     => array( 'memoria flash', 'f' ),
 		'hdd'       => array( 'disco rígido', 'm' ),
 		'fuente'    => array( 'fuente de alimentación', 'f' ),
 		'gabinete'  => array( 'gabinete', 'm' ),
@@ -34,6 +35,7 @@ class Specsmith_Parser {
 		'joystick'  => array( 'joystick', 'm' ),
 		'router'    => array( 'equipo de red', 'm' ),
 		'generico'  => array( 'producto', 'm' ),
+		'excluir'   => array( 'accesorio o servicio (sin ficha)', 'm' ),
 	);
 
 	/** Variables que las plantillas pueden usar. */
@@ -41,31 +43,39 @@ class Specsmith_Parser {
 		'titulo', 'titulo_h', 'marca', 'modelo', 'capacidad', 'ddr', 'mhz', 'interfaz', 'velocidad',
 		'pulgadas', 'hz', 'resolucion', 'panel', 'potencia', 'certificacion', 'modular', 'socket',
 		'chipset', 'formato', 'cpu', 'gpu', 'vram', 'ram', 'almacenamiento', 'color', 'rgb',
-		'conexion', 'dpi', 'vidrio',
+		'conexion', 'dpi', 'vidrio', 'medida', 'talle', 'plataforma', 'antenas', 'fps', 'tipo_mic', 'cooler_tipo',
+		'tdp', 'velocidad_red', 'vibracion', 'privacidad', 'microfono_int', 'wifi',
 	);
+
+	/**
+	 * Títulos que no son un producto con ficha: accesorios, repuestos, limpieza y servicios.
+	 * Se evalúa antes que el tipo y se ancla al inicio para no descartar "Auriculares con cable".
+	 */
+	const EXCLUIR_RX = '/^(ACCESORIOS?|CABLES?|ADAPTADOR(?! (WIFI|WI-FI|USB WIFI|BLUETOOTH|DE RED))|CARGADOR|CONVERSOR|BRAZO|SOPORTE|FILTRO|ESTUCHE|GRIP|ESPUMA|SOPLADOR|AIRE COMPRIMIDO|ARMADO|REVISION|DIAGNOSTICO|SERVICIO|INSTALACION|ACTUALIZACION|PASTA TERMICA|HONGOS?|FUNDA|BOLSO|MOCHILA|LIMPIA\w*|KIT DE LIMPIEZA)\b|\b(PARA|P)\/? LIMPIEZA\b|\bARMADO Y CONFIGURACION\b|\bDIAGNOSTICO DE\b|\bSPLITTER\b/';
 
 	private static function type_rx() {
 		return array(
-			'pc'        => '/\b(PC|COMPUTADORA|ALL IN ONE|IDEAL PARA)\b/',
+			'pc'        => '/^PC\b|\b(COMPUTADORA|ALL IN ONE|IDEAL PARA)\b/',
 			'notebook'  => '/\b(NOTEBOOK|LAPTOP)\b/',
 			'monitor'   => '/\bMONITOR(ES)?\b/',
 			'mother'    => '/\b(MOTHERBOARD|MOTHER|PLACA MADRE)\b/',
-			'gpu'       => '/\b(PLACA DE VIDEO|PLACA VIDEO|GEFORCE|RADEON|RTX|GTX|RX ?\d{3,4})\b/',
+			'gpu'       => '/\b(PLACA DE VIDEO|PLACA VIDEO|GEFORCE|RADEON|RTX|GTX|GT ?\d{3,4}|RX ?\d{3,4})\b/',
 			'cpu'       => '/\b(PROCESADOR|MICROPROCESADOR|MICRO|RYZEN|CORE I[3579]|CORE ULTRA)\b/',
+			'flash'     => '/\b(PEN ?DRIVE|MICRO ?SD\w*|TARJETA DE MEMORIA|MEMORIA (FLASH|SD|MICRO ?SD\w*|USB)|SD CARD)\b/',
 			'ram'       => '/\b(MEMORIA(S)?|RAM|D[DR]R[2345])\b/',
-			'ssd'       => '/\b(SSD|NVME|M\.2)\b/',
-			'hdd'       => '/\b(HDD|DISCO)\b/',
+			'ssd'       => '/\b(SSD|NVME|M\.2|DISCO SOLIDO)\b/',
+			'hdd'       => '/\b(HDD|DISCO(?! SOLIDO))\b/',
 			'fuente'    => '/\b(FUENTE|PSU)\b/',
 			'gabinete'  => '/\b(GABINETE(S)?|CASE)\b/',
 			'cooler'    => '/\b(COOLER|WATERCOOLING|WATER COOLING|REFRIGERACION|DISIPADOR|VENTILADOR|FAN)\b/',
 			'auricular' => '/\b(AURICULAR(ES)?|HEADSET|HEADPHONES?|AUDIFONOS?)\b/',
-			'mousepad'  => '/\b(MOUSEPAD|MOUSE PAD|PAD)\b/',
+			'mousepad'  => '/\b(MOUSEPAD|MOUSE PAD|PADMOUSE|PAD)\b/',
 			'mouse'     => '/\bMOUSE\b/',
 			'teclado'   => '/\b(TECLADO|KEYBOARD)\b/',
 			'impresora' => '/\b(IMPRESORA|MULTIFUNCION|CARTUCHO|TINTA|TONER)\b/',
 			'webcam'    => '/\b(WEBCAM|CAMARA WEB|CAMARAS WEB)\b/',
 			'microfono' => '/\bMICROFONO(S)?\b/',
-			'joystick'  => '/\b(JOYSTICK|GAMEPAD)\b/',
+			'joystick'  => '/\b(JOYSTICK|GAMEPAD|VOLANTE)\b/',
 			'router'    => '/\b(ROUTER|ACCESS POINT|SWITCH|ADAPTADOR WIFI|PLACA DE RED)\b/',
 		);
 	}
@@ -204,6 +214,8 @@ class Specsmith_Parser {
 				$out[] = $brands[ $up ];
 			} elseif ( isset( $ac[ $up ] ) ) {
 				$out[] = $ac[ $up ];
+			} elseif ( in_array( $up, array( 'PAD', 'FAN', 'KIT', 'MIC', 'SET', 'TIE' ), true ) ) {
+				$out[] = ucfirst( strtolower( $w ) ); // Palabras cortas comunes: no son siglas.
 			} elseif ( preg_match( '/\d/', $w ) ) {
 				if ( preg_match( '/^\d+x\d+$/i', $w ) ) {
 					$out[] = strtolower( $w );
@@ -224,6 +236,9 @@ class Specsmith_Parser {
 	}
 
 	private static function detect( $u, $cats ) {
+		if ( preg_match( self::EXCLUIR_RX, $u ) ) {
+			return 'excluir';
+		}
 		$best = '';
 		$pos  = PHP_INT_MAX;
 		foreach ( self::type_rx() as $tipo => $rx ) {
@@ -465,6 +480,81 @@ class Specsmith_Parser {
 			if ( preg_match( '/\b' . $k . '\b/', $u ) ) {
 				$v['color'] = $name;
 				break;
+			}
+		}
+
+		// Datos de periféricos y redes (solo specs que el título dice de forma explícita).
+		if ( preg_match( '/\b(\d{2,3})\s?X\s?(\d{2,3})\s?(MM|CM)\b/', $u, $m ) ) {
+			$v['medida'] = $m[1] . ' x ' . $m[2] . ' ' . strtolower( $m[3] );
+		} elseif ( preg_match( '/\b(\d{2,3})\s?MM\b/', $u, $m ) ) {
+			$v['medida'] = $m[1] . ' mm';
+		}
+		if ( 'mousepad' === $tipo && preg_match( '/\b(XXL|XL|SMALL|MEDIUM|LARGE)\b|\b(?:TALLE|SIZE)\s?(S|M|L)\b|\s(S|M|L)$/', $u, $m ) ) {
+			$sizes      = array( 'SMALL' => 'S', 'MEDIUM' => 'M', 'LARGE' => 'L' );
+			$raw_size   = '' !== $m[1] ? $m[1] : ( ! empty( $m[2] ) ? $m[2] : ( isset( $m[3] ) ? $m[3] : '' ) );
+			$v['talle'] = isset( $sizes[ $raw_size ] ) ? $sizes[ $raw_size ] : $raw_size;
+		}
+		if ( 'joystick' === $tipo && preg_match_all( '/\b(PS[345]|XBOX(?: ONE| SERIES [XS])?|SWITCH|ANDROID|PC)\b/', $u, $mm ) ) {
+			$plat = array();
+			foreach ( $mm[1] as $pl ) {
+				$pl = 'SWITCH' === $pl ? 'Nintendo Switch' : ( 0 === strpos( $pl, 'XBOX' ) ? ucwords( strtolower( $pl ) ) : ( 'ANDROID' === $pl ? 'Android' : $pl ) );
+				$plat[ $pl ] = $pl;
+			}
+			$v['plataforma'] = implode( ', ', array_values( $plat ) );
+		}
+		if ( preg_match( '/\b(\d)\s?ANTENAS?\b/', $u, $m ) ) {
+			$v['antenas'] = $m[1] . ' antenas';
+		}
+		if ( 'router' === $tipo ) {
+			if ( preg_match( '/\b(\d{2,4})\s?MBPS\b/', $u, $m ) ) {
+				$v['velocidad_red'] = $m[1] . ' Mbps';
+			} elseif ( preg_match( '/\b(\d)\s?GBPS\b/', $u, $m ) ) {
+				$v['velocidad_red'] = $m[1] . ' Gbps';
+			} elseif ( preg_match( '/\b(?:N|AC|AX)(\d{3,4})\b/', $u, $m ) ) {
+				$v['velocidad_red'] = $m[1] . ' Mbps';
+			}
+		}
+		if ( preg_match( '/\bWI-?FI ?([456]E?)\b/', $u, $m ) ) {
+			$v['wifi'] = 'Wi-Fi ' . $m[1];
+		}
+		if ( preg_match( '/\b(\d{2,3})\s?FPS\b/', $u, $m ) ) {
+			$v['fps'] = $m[1] . ' fps';
+		}
+		if ( 'microfono' === $tipo ) {
+			$mic = array( 'CORBATERO' => 'corbatero', 'LAVALIER' => 'lavalier', 'SOLAPA' => 'de solapa', 'KARAOKE' => 'karaoke', 'CONDENSADOR' => 'condensador', 'CONDENSER' => 'condensador' );
+			foreach ( $mic as $k => $name ) {
+				if ( preg_match( '/\b' . $k . '\b/', $u ) ) {
+					$v['tipo_mic'] = $name;
+					break;
+				}
+			}
+		}
+		if ( 'cooler' === $tipo ) {
+			if ( preg_match( '/\b(FAN|VENTILADOR(ES)?)\b/', $u ) ) {
+				$v['cooler_tipo'] = 'ventilador';
+			} elseif ( preg_match( '/\b(CPU|DISIPADOR|AIO|LIQUID\w*|WATER ?COOLING)\b/', $u ) ) {
+				$v['cooler_tipo'] = 'cooler para CPU';
+			}
+			if ( preg_match( '/\bTDP\s?:?\s?(\d{2,3})\s?W\b/', $u, $m ) ) {
+				$v['tdp'] = $m[1] . ' W';
+			}
+		}
+		if ( preg_match( '/\b(VIBRACION|DOUBLE ?SHOCK|DUAL ?SHOCK|RUMBLE)\b/', $u ) ) {
+			$v['vibracion'] = 'con vibración';
+		}
+		if ( 'webcam' === $tipo ) {
+			if ( preg_match( '/\b(TAPA|PRIVACY|PRIVACIDAD)\b/', $u ) ) {
+				$v['privacidad'] = 'con tapa de privacidad';
+			}
+			if ( preg_match( '/\b(MICROFONO|MIC)\b/', $u ) ) {
+				$v['microfono_int'] = 'con micrófono integrado';
+			}
+			if ( '' === $v['resolucion'] ) {
+				if ( preg_match( '/\b(HD|720P)\b/', $u ) ) {
+					$v['resolucion'] = 'HD (1280 x 720)';
+				} elseif ( preg_match( '/\b480P\b/', $u ) ) {
+					$v['resolucion'] = '480p (640 x 480)';
+				}
 			}
 		}
 

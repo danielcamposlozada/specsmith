@@ -32,7 +32,7 @@ Specsmith takes a third route. It reads the title, works out what the product is
 ## What it does
 
 ### It reads the title
-- Recognizes the product type (RAM, SSD, HDD, monitor, power supply, case, motherboard, GPU, CPU, pre-built PC, laptop, headset, mouse, keyboard) by the first keyword it finds. Anything else gets a generic template.
+- Recognizes the product type (RAM, SSD, HDD, USB drive or microSD, monitor, power supply, case, motherboard, GPU, CPU, pre-built PC, laptop, headset, mouse, mouse pad, keyboard, cooler or fan, webcam, microphone, gamepad, router, printer) by the first keyword it finds. Cables, adapters, cleaning products and services ("PC assembly and setup") are recognized as accessories and get no sheet. Anything else gets a generic template.
 - Pulls out brand, model, capacity, speed, interface, size, refresh rate, wattage and more.
 - Knows 190 hardware, peripheral, printer, networking and CCTV brands (with aliases like WD → Western Digital) and recognizes product lines such as MasterLiquid or SkyHawk. Add your own in Settings.
 - Finds products fast: tabs for no description, no sheet and with sheet, plus search by name or SKU, category, detected type, status and image, with a price column and sorting by price. Generate sheets for everything a filter returns, not only the page you see.
