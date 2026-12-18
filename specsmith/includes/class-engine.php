@@ -232,7 +232,7 @@ class Specsmith_Engine {
 		}
 		if ( '' === $best && $cands ) {
 			$last = end( $cands );
-			$best = Specsmith_Parser::short( $last, $max - 1 ) . '…';
+			$best = Specsmith_Parser::short( $last, $max ); // Sin «…»: en un título SEO se ve como texto cortado.
 		}
 		return $best;
 	}
