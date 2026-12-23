@@ -51,6 +51,8 @@ Specsmith takes a third route. It reads the title, works out what the product is
 - *Try a title* previews the sheet for any title without touching a product.
 - Editable templates per product type, with `{variables}` and `[[optional blocks]]` that disappear when the data is missing.
 - Bulk actions, *fill* or *replace* mode, and *Undo* per product.
+- *SEO only* mode: fills the SEO title and description, image alt text and missing attributes, and never touches the description or the short description.
+- *Categories* tab: fills empty SEO titles and descriptions of product categories from what is inside them (brands, CPUs, graphics cards). No prices or stock, and it can be undone.
 
 ## Gallery
 

@@ -188,6 +188,42 @@ foreach ( $muestras as $tipo => $titulo ) {
 	}
 }
 
+/* ---------- PC: RAM tras la placa, Intel por generación, Arc ---------- */
+foreach ( array(
+	'PC GAMER AMD RYZEN 5 5500 RX 7600 16GB 500GB SSD'        => array( 'Ryzen 5 5500', 'AMD Radeon RX 7600', '16 GB', '' ),
+	'PC GAMER AMD RYZEN 7 5700 ARC B580 16GB 500GB SSD'       => array( 'Ryzen 7 5700', 'Intel Arc B580', '16 GB', '' ),
+	'PC GAMER INTEL I3 12TH RTX 5050 16GB 500GB SSD'          => array( 'Intel Core i3 de 12.ª gen', 'NVIDIA GeForce RTX 5050', '16 GB', '' ),
+	'PC GAMER AMD RYZEN 9 9950X3D RTX 5070TI 32GB 1TB SSD'    => array( 'Ryzen 9 9950X3D', 'NVIDIA GeForce RTX 5070 Ti', '32 GB', '' ),
+	'Pc Gamer Ultra 9 285 32gb Ram 1tb M2 Rtx 5070 12gb Gddr7'  => array( 'Intel Core Ultra 9 285', 'NVIDIA GeForce RTX 5070', '32 GB', '12 GB' ),
+	'PC Amd 9 9950X 3D Ram 32gb 1TB M.2 RTX 5080 16GB'         => array( 'Ryzen 9 9950X3D', 'NVIDIA GeForce RTX 5080', '32 GB', '16 GB' ),
+	'Pc Intel I7 12700F Ram 32gb 1tb M.2 Rtx 5070 12GB'         => array( 'Intel Core i7 12700F', 'NVIDIA GeForce RTX 5070', '32 GB', '12 GB' ),
+	'PC RYZEN 5 3500X 16GB 1TB RTX 3050 6GB'                  => array( 'Ryzen 5 3500X', 'NVIDIA GeForce RTX 3050', '16 GB', '6 GB' ),
+) as $t => $w ) {
+	$p = Specsmith_Parser::parse( $t, array() );
+	check( $w[0] === $p['v']['cpu'], "cpu de «{$t}»: «{$p['v']['cpu']}»" );
+	check( $w[1] === $p['v']['gpu'], "gpu de «{$t}»: «{$p['v']['gpu']}»" );
+	check( 0 === strpos( $p['v']['ram'], $w[2] ), "ram de «{$t}»: «{$p['v']['ram']}»" );
+	check( $w[3] === $p['v']['vram'], "vram de «{$t}»: «{$p['v']['vram']}»" );
+}
+
+/* ---------- Categorías: nombre presentable ---------- */
+if ( ! defined( 'ABSPATH' ) ) {
+	define( 'ABSPATH', '/' );
+}
+require_once $dir . 'includes/class-category.php';
+foreach ( array(
+	'PC GAMER'                                          => 'PC Gamer',
+	'PC para Inteligencia Artificial | Moster IA 🔥'    => 'PC para Inteligencia Artificial',
+	'Placas de Video'                                   => 'Placas de Video',
+	'NOTEBOOKS'                                         => 'Notebooks',
+	'Monitores 🔥'                                      => 'Monitores',
+	'PERIFERICOS'                                       => 'Periféricos',
+	'PC Diseno'                                         => 'PC Diseño',
+) as $in => $want ) {
+	$got = Specsmith_Category::nice_name( $in );
+	check( $got === $want, "categoría «$in»: esperaba «$want», salió «$got»" );
+}
+
 echo "\nListo: {$GLOBALS['ss_ok']} comprobaciones bien, {$GLOBALS['ss_fail']} con falla.\n";
 if ( $GLOBALS['ss_fail'] ) {
 	WP_CLI::halt( 1 );

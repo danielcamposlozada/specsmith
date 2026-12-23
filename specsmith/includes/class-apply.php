@@ -2,6 +2,7 @@
 /**
  * Aplica la ficha a un producto y permite deshacerlo.
  * Por defecto solo completa lo que está vacío. Con "pisar" reemplaza descripción, resumen y SEO.
+ * En modo "solo SEO" (ajuste o $opts['solo_seo']) no toca la descripción ni el resumen.
  * Nunca toca atributos que ya existen. Guarda una copia para deshacer.
  */
 
@@ -26,9 +27,12 @@ class Specsmith_Apply {
 	}
 
 	/**
+	 * @param int   $product_id Producto.
+	 * @param bool  $overwrite  Reemplazar lo que ya hay.
+	 * @param array $opts       solo_seo: no tocar descripción ni resumen. kw: palabra clave (solo Rank Math, si está vacía).
 	 * @return array|false Resumen de lo que cambió.
 	 */
-	public static function apply( $product_id, $overwrite = false ) {
+	public static function apply( $product_id, $overwrite = false, $opts = array() ) {
 		$product = wc_get_product( $product_id );
 		if ( ! $product || ! current_user_can( 'edit_post', $product_id ) ) {
 			return false;
@@ -40,6 +44,7 @@ class Specsmith_Apply {
 		}
 		$keys = Specsmith_Scorer::seo_keys();
 		$done = array();
+		$solo = ! empty( $opts['solo_seo'] ) || (int) Specsmith_Engine::opt( 'solo_seo' );
 
 		$backup = array(
 			'time'     => time(),
@@ -53,17 +58,19 @@ class Specsmith_Apply {
 			'had_faq'  => metadata_exists( 'post', $product_id, '_specsmith_faq' ),
 			'alt'      => null,
 			'attrs'    => array(),
+			'kw'       => get_post_meta( $product_id, 'rank_math_focus_keyword', true ),
+			'had_kw'   => metadata_exists( 'post', $product_id, 'rank_math_focus_keyword' ),
 		);
 
 		// Descripción y resumen.
 		$upd = array( 'ID' => $product_id );
 		$wrote_content = false;
-		if ( $overwrite || '' === trim( wp_strip_all_tags( $post->post_content ) ) ) {
+		if ( ! $solo && ( $overwrite || '' === trim( wp_strip_all_tags( $post->post_content ) ) ) ) {
 			$upd['post_content'] = wp_kses_post( $f['html'] );
 			$wrote_content       = true;
 			$done[]              = 'descripción';
 		}
-		if ( $overwrite || '' === trim( $post->post_excerpt ) ) {
+		if ( ! $solo && ( $overwrite || '' === trim( $post->post_excerpt ) ) ) {
 			$upd['post_excerpt'] = wp_kses_post( $f['excerpt'] );
 			$done[]              = 'resumen';
 		}
@@ -84,6 +91,12 @@ class Specsmith_Apply {
 		if ( $f['meta_desc'] && ( $overwrite || '' === trim( (string) $backup['md'] ) ) ) {
 			update_post_meta( $product_id, $keys[1], $f['meta_desc'] );
 			$done[] = 'descripción SEO';
+		}
+
+		// Palabra clave de Rank Math: solo si se indica y está vacía.
+		if ( 'rank_math_title' === $keys[0] && ! empty( $opts['kw'] ) && '' === trim( (string) $backup['kw'] ) ) {
+			update_post_meta( $product_id, 'rank_math_focus_keyword', sanitize_text_field( $opts['kw'] ) );
+			$done[] = 'palabra clave';
 		}
 
 		// Texto alternativo de la imagen destacada.
@@ -177,6 +190,13 @@ class Specsmith_Apply {
 			update_post_meta( $product_id, '_specsmith_faq', $b['faq'] );
 		} else {
 			delete_post_meta( $product_id, '_specsmith_faq' );
+		}
+		if ( array_key_exists( 'had_kw', $b ) ) {
+			if ( $b['had_kw'] ) {
+				update_post_meta( $product_id, 'rank_math_focus_keyword', $b['kw'] );
+			} else {
+				delete_post_meta( $product_id, 'rank_math_focus_keyword' );
+			}
 		}
 		if ( is_array( $b['alt'] ) ) {
 			update_post_meta( $b['alt']['id'], '_wp_attachment_image_alt', $b['alt']['value'] );

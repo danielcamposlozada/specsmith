@@ -20,22 +20,26 @@ class Specsmith_Output {
 		}
 	}
 
-	public static function own_title( $title ) {
+	/** Producto o categoría de producto: de dónde leer los textos SEO propios. */
+	private static function own_meta( $key ) {
 		if ( is_singular( 'product' ) ) {
-			$t = get_post_meta( get_queried_object_id(), '_specsmith_meta_title', true );
-			if ( $t ) {
-				return $t;
-			}
+			return (string) get_post_meta( get_queried_object_id(), $key, true );
 		}
-		return $title;
+		if ( function_exists( 'is_product_category' ) && is_product_category() && ! is_paged() ) {
+			return (string) get_term_meta( get_queried_object_id(), $key, true );
+		}
+		return '';
+	}
+
+	public static function own_title( $title ) {
+		$t = self::own_meta( '_specsmith_meta_title' );
+		return $t ? $t : $title;
 	}
 
 	public static function own_desc() {
-		if ( is_singular( 'product' ) ) {
-			$d = get_post_meta( get_queried_object_id(), '_specsmith_meta_desc', true );
-			if ( $d ) {
-				echo '<meta name="description" content="' . esc_attr( $d ) . '">' . "\n";
-			}
+		$d = self::own_meta( '_specsmith_meta_desc' );
+		if ( $d ) {
+			echo '<meta name="description" content="' . esc_attr( $d ) . '">' . "\n";
 		}
 	}
 

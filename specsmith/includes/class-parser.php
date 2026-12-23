@@ -272,7 +272,7 @@ class Specsmith_Parser {
 		$s = preg_replace( '/\s+/', ' ', $s );
 		$s = ucwords( $s );
 		$s = preg_replace_callback(
-			'/\b(\d{3,5})([a-z]{1,3})\b/i',
+			'/\b(\d{3,5})([a-z][a-z0-9]{0,2})\b/i',
 			function ( $m ) {
 				return $m[1] . strtoupper( $m[2] );
 			},
@@ -406,6 +406,11 @@ class Specsmith_Parser {
 				}
 			}
 			$ram = $cap['ram'] ? $cap['ram'][0] : $first_gb( $cap['otro'] );
+			// "RX 7600 16GB 500GB": sin otra cifra de RAM ni GDDR, los GB que siguen a la placa son la RAM del equipo.
+			if ( '' === $ram && ! $sto_low && 1 === count( $cap['vram'] ) && ! preg_match( '/G?DDR[5-7]X?\b.*(RTX|GTX|RX|ARC)|(RTX|GTX|RX|ARC)[^|]*\bG?DDR[5-7]|VRAM/', $u ) && ( $cap['sto'] || $big_gb( $cap['otro'] ) ) ) {
+				$ram          = $cap['vram'][0];
+				$cap['vram']  = array();
+			}
 			if ( '' === $ram && $sto_low && ( $sto_big || $big_gb( $cap['otro'] ) ) ) {
 				$ram = $sto_low[0];
 			}
@@ -418,7 +423,13 @@ class Specsmith_Parser {
 		}
 
 		// Procesador y placa de video.
-		if ( preg_match( '/\b(RYZEN\s?[3579]\s?\d{4,5}[A-Z0-9]{0,3}|CORE\s?(?:ULTRA\s?)?[3579][\s-]?\d{3,5}[A-Z]{0,2}|I[3579]-?\d{4,5}[A-Z]{0,2}|PENTIUM\s?\w*\s?G?\d{3,4}|CELERON\s?\w*\s?G?\d{3,4}|ATHLON\s?\w*\s?\d{3,4}[A-Z]*)\b/', $u, $m ) ) {
+		if ( preg_match( '/\bI([3579])\s?(\d{1,2})\s?(?:TH|VA|MA|GEN)\b/', $u, $m ) ) {
+			$v['cpu'] = 'Intel Core i' . $m[1] . ' de ' . $m[2] . '.ª gen';
+		} elseif ( preg_match( '/\b(?:CORE\s?)?ULTRA\s?([579])\s?(\d{3})([A-Z]{0,2})\b/', $u, $m ) ) {
+			$v['cpu'] = 'Intel Core Ultra ' . $m[1] . ' ' . $m[2] . $m[3];
+		} elseif ( preg_match( '/\bAMD\s([3579])\s(\d{4})(X?)\s?(3D)?\b/', $u, $m ) ) {
+			$v['cpu'] = 'Ryzen ' . $m[1] . ' ' . $m[2] . $m[3] . ( empty( $m[4] ) ? '' : '3D' );
+		} elseif ( preg_match( '/\b(RYZEN\s?[3579]\s?\d{4,5}[A-Z0-9]{0,3}|CORE\s?(?:ULTRA\s?)?[3579][\s-]?\d{3,5}[A-Z]{0,2}|I[3579][\s-]?\d{4,5}[A-Z]{0,2}|PENTIUM\s?\w*\s?G?\d{3,4}|CELERON\s?\w*\s?G?\d{3,4}|ATHLON\s?\w*\s?\d{3,4}[A-Z]*)\b/', $u, $m ) ) {
 			$v['cpu'] = self::cpu_nice( $m[1] );
 		}
 		if ( preg_match( '/\b(RTX|GTX|RX)\s?(\d{3,4})((?:\s?(?:TI|SUPER|XT|XTX|GRE))*)\b/', $u, $m ) ) {
@@ -427,6 +438,8 @@ class Specsmith_Parser {
 			$tail = str_replace( array( 'Xt', 'Xtx', 'Gre' ), array( 'XT', 'XTX', 'GRE' ), $tail );
 			$pre  = ( 'RX' === $m[1] ) ? 'AMD Radeon RX ' : 'NVIDIA GeForce ' . $m[1] . ' ';
 			$v['gpu'] = $pre . $m[2] . $tail;
+		} elseif ( preg_match( '/\bARC\s?([AB]\d{3})\b/', $u, $m ) ) {
+			$v['gpu'] = 'Intel Arc ' . $m[1];
 		} elseif ( preg_match( '/\bRADEON\s?(\d{3}M)\b/', $u, $m ) ) {
 			$v['gpu'] = 'AMD Radeon ' . $m[1] . ' (integrada)';
 		}

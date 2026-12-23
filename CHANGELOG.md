@@ -2,7 +2,20 @@
 
 All notable changes to Specsmith. Format based on [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer](https://semver.org/).
 
-## [1.5.1] - 2026-12-17
+## [1.6.0] - 2026-12-23
+
+### Added
+- *SEO only* setting (and `solo_seo` option for code): fills the SEO title and description, image alt text and missing attributes, and leaves the description and the short description untouched.
+- Category SEO: a new *Categories* tab fills empty SEO titles and descriptions of product categories, built from the category name and the brands, CPUs and graphics cards of its products. Works with SiteSEO, SEOPress, Rank Math and without an SEO plugin (Specsmith prints them itself). Yoast is skipped. Only empty fields are filled, nothing mentions prices or stock, and *Undo* removes only what Specsmith wrote.
+- Rank Math focus keyword: when a keyword is passed and the product or category has none, it is filled (and undone with the rest).
+- Own SEO title and description templates for pre-built PCs, built from CPU, graphics card, RAM and storage instead of repeating the product name.
+
+### Fixed
+- In PC titles like "RX 7600 16GB 500GB", the GB that follow the graphics card are read as system RAM when there is no other RAM figure and no GDDR mark.
+- "INTEL I3 12TH" is read as "Intel Core i3 de 12.ª gen", "Ultra 9 285" as Intel Core Ultra, "Amd 9 9950X 3D" as Ryzen 9 9950X3D and "I7 14700" with a space is recognised. Intel Arc cards (A and B series) are detected.
+- CPU suffixes with digits keep their capitals: "9950X3D", not "9950x3d".
+
+
 
 ### Fixed
 - Capacities with trailing zeros were cut short: "240GB" read as 24 GB and "500GB" as 5 GB.

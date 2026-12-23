@@ -51,6 +51,8 @@ Specsmith toma un tercer camino. Lee el título, deduce qué producto es y escri
 - *Probar un título* muestra la ficha de cualquier título sin tocar un producto.
 - Plantillas editables por tipo de producto, con `{variables}` y `[[bloques opcionales]]` que desaparecen si falta el dato.
 - Acciones masivas, modo *completar* o *reemplazar*, y *Deshacer* por producto.
+- Modo *Solo SEO*: completa título y descripción SEO, texto alternativo de la imagen y atributos que falten, y nunca toca la descripción ni el resumen.
+- Pestaña *Categorías*: completa el título y la descripción SEO vacíos de las categorías a partir de lo que tienen adentro (marcas, procesadores, placas de video). Sin precios ni stock, y se puede deshacer.
 
 ## Galería
 

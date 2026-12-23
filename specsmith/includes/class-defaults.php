@@ -349,6 +349,15 @@ P: ¿La PC viene armada y lista para usar?
 R: Sí. La armamos y la probamos en el local antes de entregártela, y te avisamos cuando está lista.
 P: ¿Puedo cambiarle componentes?
 R: Sí: podés elegir otro modelo base o pedirnos cambios. Sumar memoria o un disco no anula la garantía; si vas a cambiar otra cosa, consultanos antes y te decimos cómo hacerlo.
+[meta_title]
+PC armada[[ {cpu}]][[ + {gpu_corta}]][[ {ram}]] | {tienda}
+PC armada[[ {cpu}]][[ + {gpu_corta}]] | {tienda}
+PC[[ {cpu}]][[ + {gpu_corta}]] | {tienda}
+PC[[ {cpu}]][[ + {gpu_corta}]]
+[meta_desc]
+PC armada[[ con {cpu}]][[, video {gpu}]][[, {ram} de RAM]][[ y {almacenamiento}]]. Probada en el local, lista para enchufar[[, con {garantia} de garantía]]. En {tienda}.
+PC armada[[ con {cpu}]][[, video {gpu}]][[, {ram} de RAM]][[ y {almacenamiento}]]. Probada y lista para enchufar en {tienda}.
+PC armada[[ con {cpu}]][[, video {gpu}]][[ y {ram} de RAM]]. Probada y lista para enchufar en {tienda}.
 TPL;
 
 		$d['notebook'] = <<<'TPL'

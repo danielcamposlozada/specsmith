@@ -46,6 +46,7 @@ class Specsmith_Engine {
 			'cta'            => '¿Dudas con la compatibilidad? Escribinos y te asesoramos sin compromiso.',
 			'seo_plugin'     => 'auto',
 			'faq_schema'     => 1,
+			'solo_seo'       => 0,
 			'marcas_extra'   => '',
 			'check_updates'  => 1,
 		);
@@ -264,6 +265,8 @@ class Specsmith_Engine {
 		$v['sku']       = $product ? $product->get_sku() : '';
 		// Semilla de las variaciones: estable por producto (SKU, o el ID, o el título si es una prueba).
 		$v['_seed']     = $product ? ( '' !== (string) $product->get_sku() ? (string) $product->get_sku() : (string) $product->get_id() ) : (string) $v['titulo'];
+		// Placa de video sin la marca del chip, para títulos cortos: "RTX 5060 Ti", "RX 9060 XT".
+		$v['gpu_corta']  = ( isset( $v['gpu'] ) && '' !== $v['gpu'] && false === strpos( $v['gpu'], 'integrada' ) ) ? trim( preg_replace( '/^(NVIDIA\s+)?(GeForce\s+)?(AMD\s+)?(Radeon\s+)?(Intel\s+)?/i', '', $v['gpu'] ) ) : '';
 		$v['conexion_p'] = preg_replace( '/o$/u', 'os', (string) $v['conexion'] );
 		$gen             = isset( Specsmith_Parser::TIPOS[ $tipo ] ) ? Specsmith_Parser::TIPOS[ $tipo ][1] : 'm';
 		$art             = 'f' === $gen ? 'la' : ( 'p' === $gen ? 'los' : 'el' );
